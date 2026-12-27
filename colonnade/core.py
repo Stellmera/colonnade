@@ -496,8 +496,19 @@ def _active_or_raise(conn, pid):
                         "由房主在回廊恢复房间后再继续；历史内容可在归档区只读查看/导出")
 
 
+def _require_human(actor, action="归档 / 恢复 / 永久删除"):
+    """房间级管理动作只给人：@human 或全局称呼；Agent 一律拒绝。"""
+    who = (actor or RESERVED_HUMAN).strip().casefold()
+    hnm = human_name().casefold()
+    if who not in (RESERVED_HUMAN.casefold(), hnm, "@" + hnm):
+        raise RuleError("human_only", "只有人（@human）能%s房间" % action,
+                        "请由人在回廊网页操作；Agent 请改为发消息通知人")
+    return actor or RESERVED_HUMAN
+
+
 def archive_project(key, actor=None):
     """关闭（归档）房间：Agent 停读停写、watcher 关、游标冻结；可恢复。大厅不可归档。"""
+    actor = _require_human(actor, "归档")
     conn = connect()
     try:
         if key == "default":
@@ -520,6 +531,7 @@ def archive_project(key, actor=None):
 
 def restore_project(key, actor=None):
     """恢复（重新放出）已归档房间；游标与历史保持原样。"""
+    actor = _require_human(actor, "恢复")
     conn = connect()
     try:
         row = conn.execute("SELECT * FROM projects WHERE key=?", (key,)).fetchone()
@@ -534,8 +546,9 @@ def restore_project(key, actor=None):
         conn.close()
 
 
-def delete_project(key, confirm=False):
-    """永久删除已归档房间（不可逆）：级联清掉该房间全部数据；大厅不可删。"""
+def delete_project(key, confirm=False, actor=None):
+    """永久删除已归档房间（不可逆）：级联清掉该房间全部数据；大厅不可删。仅人能删。"""
+    actor = _require_human(actor, "永久删除")
     conn = connect()
     try:
         if key == "default":

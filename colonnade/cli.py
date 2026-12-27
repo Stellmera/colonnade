@@ -58,7 +58,7 @@ def _to_label(to):
 def _http(method, path, payload=None, timeout=15, quiet=False):
     url = HUB + path
     data = None
-    headers = {}
+    headers = {"X-Colonnade": "1"}
     if payload is not None:
         data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
@@ -518,7 +518,7 @@ def cmd_project(args):
         if not args.key:
             print("用法：colon project archive <key>", file=sys.stderr)
             raise SystemExit(2)
-        actor = _identity(args, required=False) or core.RESERVED_HUMAN
+        actor = _task_actor(args)
         r = _http("POST", "/api/room/archive", {"key": args.key, "actor": actor})
         _die_if_error(r)
         print("已关闭（归档）：%s（%s）" % (r["key"], r.get("archived_at") or ""))
@@ -527,7 +527,7 @@ def cmd_project(args):
         if not args.key:
             print("用法：colon project restore <key>", file=sys.stderr)
             raise SystemExit(2)
-        r = _http("POST", "/api/room/reopen", {"key": args.key})
+        r = _http("POST", "/api/room/reopen", {"key": args.key, "actor": _task_actor(args)})
         _die_if_error(r)
         print("已恢复：%s" % r["key"])
         return
@@ -535,7 +535,7 @@ def cmd_project(args):
         if not args.key or not getattr(args, "yes", False):
             print("用法：colon project delete <key> --yes（永久删除不可逆；仅已归档房间可删）", file=sys.stderr)
             raise SystemExit(2)
-        r = _http("POST", "/api/room/delete", {"key": args.key, "confirm": True})
+        r = _http("POST", "/api/room/delete", {"key": args.key, "confirm": True, "actor": _task_actor(args)})
         _die_if_error(r)
         print("已永久删除：%s" % r["key"])
         return
@@ -891,9 +891,21 @@ def cmd_pending(args):
                                      m.get("thread") or "-", _short(m.get("summary"), 60)))
 
 
+def _abs_proof(proof):
+    """ack 凭据允许写相对路径（文件:行），统一解析成绝对路径再交给服务端。"""
+    if not proof:
+        return proof
+    import re
+    m = re.match(r"^(.*?):(\d+(?:-\d+)?)$", proof)
+    path, suffix = (m.group(1), ":" + m.group(2)) if m else (proof, "")
+    if not os.path.isabs(os.path.expanduser(path)):
+        path = os.path.abspath(os.path.expanduser(path))
+    return path + suffix
+
+
 def cmd_ack(args):
     who = _identity(args)
-    payload = {"agent": who, "project": _project(args), "proof": args.proof, "force": args.force}
+    payload = {"agent": who, "project": _project(args), "proof": _abs_proof(args.proof), "force": args.force}
     if args.upto is not None:
         payload["upto"] = args.upto
     r = _http("POST", "/api/ack", payload)
@@ -1129,7 +1141,7 @@ def build_parser():
 
     sp = add("init", cmd_init, "一键初始化：起服务 + 建房间 + 定身份")
     sp.add_argument("--agent", help="本机 agent 身份，如 trae / claude / qwen")
-    sp.add_argument("--project", help="要创建的房间 key")
+    sp.add_argument("--project", default=argparse.SUPPRESS, help="要创建的房间 key")
     sp.add_argument("--name", help="房间中文名")
     sp.add_argument("--root", help="房间对应的项目目录")
     sp.add_argument("--port", type=int)

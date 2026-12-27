@@ -141,23 +141,48 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    def _send_bytes(self, body, ctype, cache="no-store", extra=None):
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", cache)
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
     def _json(self, obj, code=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
 
     def _html(self, text):
-        body = text.encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Cache-Control", "no-store, max-age=0")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        self._send_bytes(text.encode("utf-8"), "text/html; charset=utf-8", cache="no-store, max-age=0")
+
+    def _guard_write(self):
+        """写接口只接受本机回廊页面/CLI：要求自定义头（跨源页面无法无预检发送）并校验 Origin。"""
+        if (self.headers.get("X-Colonnade") or "").strip() != "1":
+            self._json({"error": "缺少本机请求标识，已拒绝", "code": "forbidden",
+                        "hint": "请在回廊网页或 colon 命令里操作"}, 403)
+            return False
+        origin = (self.headers.get("Origin") or "").strip()
+        if origin:
+            allowed = {"http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT}
+            if origin not in allowed:
+                self._json({"error": "来源不被允许：%s" % origin, "code": "forbidden_origin",
+                            "hint": "回廊只接受本机页面发起的写入"}, 403)
+                return False
+        return True
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -305,8 +330,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if not self._guard_write():
+            return
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if u.path == "/api/upload":
+            if ctype != "application/octet-stream":
+                return self._json({"error": "上传请求格式不正确"}, 415)
             return self._upload()
+        if ctype != "application/json":
+            return self._json({"error": "写接口只接受 application/json", "code": "bad_content_type"}, 415)
         b = self._body()
         try:
             if u.path == "/api/settings":
@@ -358,7 +390,8 @@ class Handler(BaseHTTPRequestHandler):
                     b.get("key") or "", actor=b.get("actor") or core.RESERVED_HUMAN))
             if u.path == "/api/room/delete":
                 return self._json(core.delete_project(
-                    b.get("key") or "", confirm=b.get("confirm") is True))
+                    b.get("key") or "", confirm=b.get("confirm") is True,
+                    actor=b.get("actor") or core.RESERVED_HUMAN))
             if u.path == "/api/member/role":
                 return self._json(core.set_role(b.get("project") or "default", b.get("agent") or "",
                                                 b.get("role") or ""))
@@ -410,6 +443,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._err(e)
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128
+
+
 def serve(port=None, notify_on=None):
     global PORT, NOTIFY_ON
     if port:
@@ -428,7 +467,7 @@ def serve(port=None, notify_on=None):
             pass
     threading.Thread(target=watcher, daemon=True).start()
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        srv = Server(("127.0.0.1", PORT), Handler)
     except OSError as e:
         print("端口 %d 不可用：%s" % (PORT, e))
         raise SystemExit(1)

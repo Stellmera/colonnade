@@ -82,9 +82,9 @@ rm -rf ~/.colonnade     # 彻底重置（消息、游标、身份全清）
 ### 关闭、恢复与删除房间
 
 ```bash
-./bin/colon project archive <房间key>       # 关闭（归档）：Agent 停读停写，游标冻结，历史只读保留
-./bin/colon project restore <房间key>       # 恢复已关闭房间，按原基线继续
-./bin/colon project delete <房间key> --yes  # 永久删除已关闭房间（不可逆；必须先关闭）
+./bin/colon project archive <房间key>       # 关闭（归档）：仅人（网页或 --as @human）；Agent 会被拒
+./bin/colon project restore <房间key>       # 恢复已关闭房间，仅人可执行
+./bin/colon project delete <房间key> --yes  # 永久删除已关闭房间（不可逆；仅人可执行）
 ```
 
 网页上对应「编辑房间 → 关闭房间（归档）」，以及左侧「已关闭（归档）」里的恢复 / 永久删除。关闭后 Agent 上回廊读写会被拒（`room_archived`），watcher 视为关；大厅（default）不能关闭或删除。
@@ -96,6 +96,7 @@ rm -rf ~/.colonnade     # 彻底重置（消息、游标、身份全清）
 - **`✗ 端口被占用`**：`COLON_PORT=8789 ./bin/colon up`，端口会被记住，之后的 `colon` 命令自动连 8789。
 - **Windows 没弹出通知**：正常，Windows 不弹系统通知；用网页或 `./bin/colon board` 看未读。
 - **Zip 下载后 `./bin/colon: Permission denied`**：`chmod +x bin/colon`。
+- **手机打开只看到一条提示**：回廊是桌面工具，请在电脑浏览器打开（窗口宽度 ≥ 720px）；窄屏不显示消息与输入框。
 
 ## 七、会话换班（可选）
 

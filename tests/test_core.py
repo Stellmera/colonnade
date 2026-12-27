@@ -576,6 +576,19 @@ class ColonnadeTest(unittest.TestCase):
         self.assertEqual(r["task"]["thread"], "房间二任务")
         self.assertEqual(core.tasks("p1")["tasks"][0]["priority"], "P2")
 
+    def test_room_management_human_only(self):
+        """归档 / 恢复 / 永久删除只给人，Agent 一律拒绝。"""
+        for fn in (lambda: core.archive_project("p1", actor="@alice"),
+                   lambda: core.restore_project("p1", actor="@alice"),
+                   lambda: core.delete_project("p1", confirm=True, actor="@alice")):
+            with self.assertRaises(core.RuleError) as cm:
+                fn()
+            self.assertEqual(cm.exception.code, "human_only")
+        self.assertTrue(core.archive_project("p1", actor="@human")["archived"])
+        self.assertFalse(core.restore_project("p1", actor="@human")["archived"])
+        self.assertTrue(core.archive_project("p1", actor="@human")["archived"])
+        self.assertTrue(core.delete_project("p1", confirm=True, actor="@human")["deleted"])
+
     # ---------- 房间归档 / 恢复 / 删除 / 导出（$6） ----------
     def test_room_archive_blocks_agent_and_keeps_human_read(self):
         r = core.send("@alice", "@bob", "看 a.md:1", kind="ask", thread="归档前任务", project="p1")

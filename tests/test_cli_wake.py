@@ -16,6 +16,20 @@ os.environ["COLON_DB"] = str(Path(_WAKE_TEST_TMP) / "test.db")
 from colonnade import cli
 
 
+class CliArgsTest(unittest.TestCase):
+    def test_init_project_survives_global_hoist(self):
+        parser = cli.build_parser()
+        args = parser.parse_args(cli._hoist_global_opts(
+            ["init", "--project", "qdh", "--name", "签到会", "--agent", "trae"]))
+        self.assertEqual(args.project, "qdh")
+        self.assertEqual(args.name, "签到会")
+
+    def test_abs_proof_accepts_relative_path(self):
+        out = cli._abs_proof("docs/protocol.md:5")
+        self.assertTrue(os.path.isabs(out))
+        self.assertTrue(out.endswith("docs/protocol.md:5"))
+
+
 class WakeOnceTest(unittest.TestCase):
     def test_wake_match_only_self_or_all(self):
         who = "@buddy"
