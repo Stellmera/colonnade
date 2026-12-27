@@ -685,7 +685,7 @@
       </div>
       <div class="compose-mid">
         <span class="to-pill" id="toHintWrap" hidden></span>
-        <span class="compose-tip">Enter 发送 · Shift+Enter 换行 · 可粘贴截图</span>
+        <span class="compose-tip">Enter 换行 · ⌘/Ctrl+Enter 发送 · 可粘贴截图</span>
       </div>
       <button class="send-btn" id="btnSend">发送</button>
     </div>
@@ -1558,7 +1558,7 @@ function openSettingsModal(){
       <div class="set-about">
         <div><span>版本</span><b>v${esc(ver)}</b></div>
         <div><span>数据目录</span><code>${esc(s.home || '~/.colonnade')}</code></div>
-        <div><span>快捷键</span><b>⌘K 搜索 · Enter 发送 · Shift+Enter 换行 · Esc 关闭弹窗</b></div>
+        <div><span>快捷键</span><b>⌘K 搜索 · Enter 换行 · ⌘/Ctrl+Enter 发送 · Esc 关闭弹窗</b></div>
         <div><span>链接</span><b><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">官网</a> · <a href="https://github.com/rpgzy818-alt/colonnade" target="_blank" rel="noopener">GitHub</a></b></div>
       </div>
       <div class="field ferr" id="setErr" style="display:none"></div>
@@ -2076,7 +2076,7 @@ $('#cInput').addEventListener('keydown', e => {
     closeMention();
   }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); sendMessage(); return; }
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  // 公共输入框：Enter / Shift+Enter 均换行，⌘Enter（Mac）/ Ctrl+Enter（Win）发送
 });
 $('#cInput').addEventListener('paste', e => {
   const items = (e.clipboardData && e.clipboardData.items) || [];
