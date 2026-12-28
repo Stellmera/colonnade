@@ -191,7 +191,7 @@ def handle(req):
                               mode="full" if full else "index", budget=budget)
                 return reply(msg_id, text_result(_fmt_index(d)))
             if name == "colon_read":
-                m = core.read(int(args.get("id", 0)))
+                m = core.read(int(args.get("id", 0)), project=project)
                 extra = []
                 if m.get("thread"):
                     extra.append("线程：" + m["thread"])
@@ -215,10 +215,10 @@ def handle(req):
                 return reply(msg_id, text_result("done 游标 → %d，在手剩 %d 条%s" %
                                                  (r["cursor"], r["in_hand_left"], note)))
             if name == "colon_claim":
-                r = core.claim(AGENT, int(args.get("id", 0)))
+                r = core.claim(AGENT, int(args.get("id", 0)), project=project)
                 return reply(msg_id, text_result("已接单 #%d" % r["id"]))
             if name == "colon_resolve":
-                r = core.resolve(int(args.get("id", 0)))
+                r = core.resolve(int(args.get("id", 0)), project=project)
                 return reply(msg_id, text_result("已标记答复 #%d" % r["id"]))
             if name == "colon_board":
                 b = core.board()

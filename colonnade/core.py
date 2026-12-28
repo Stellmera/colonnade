@@ -3,7 +3,7 @@
 """Colonnade core · 数据层与规则引擎（HTTP / CLI / MCP 共用同一份逻辑）
 
 核心约定：
-1. SQLite 是唯一真相；messages.id 即全局单调序号。
+1. SQLite 是唯一真相；messages.seq / wire.seq 为房间内单调序号（每个房间从 #1 起），全局 id 只作内部主键与通知定位。
 2. 一切按 project 隔离：消息、未读、游标都属于某个房间。
 3. 双游标：seen（读到了哪）与 done（处理完了哪）。红点看 seen，待办看 done。
 4. 规矩写进代码：长度上限、指针校验、线程必填、ack 必须带凭据（--proof）。
@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS agents (
 );
 CREATE TABLE IF NOT EXISTS messages (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  seq          INTEGER,
   ts           TEXT NOT NULL,
   project_id   INTEGER NOT NULL,
   sender       TEXT NOT NULL,
@@ -141,6 +142,7 @@ CREATE INDEX IF NOT EXISTS idx_msg_ts ON messages(ts);
 -- 只同步「给谁 / 哪件事 / 什么操作 / 产物指针 + 摘要哈希」，高保真内容留在产物文件里。
 CREATE TABLE IF NOT EXISTS wire (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  seq        INTEGER,
   ts         TEXT NOT NULL,
   project_id INTEGER NOT NULL,
   sender     TEXT NOT NULL,
@@ -236,8 +238,47 @@ CREATE TABLE IF NOT EXISTS settings (
 """
 
 
+def _migrate_room_seq(conn):
+    """老库升级：messages / wire 增加房间内 seq（#1 起），并把旧全库游标映射为房间内序号。
+
+    只在 seq 列缺失时回填一次；执行完成后建立 (project_id, seq) 唯一索引。
+    老游标值 X 表示「旧全局 id <= X 的消息都已读/已处理」，映射为这些消息在房间内 seq 的最大值，
+    即 count(project_id=? and id <= X)，不改变各 Agent 已读/待办范围。
+    """
+    mcols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)").fetchall()}
+    if "seq" not in mcols:
+        conn.execute("ALTER TABLE messages ADD COLUMN seq INTEGER")
+        for p in conn.execute("SELECT id FROM projects").fetchall():
+            pid = p["id"]
+            rows = conn.execute("SELECT id FROM messages WHERE project_id=? ORDER BY id ASC", (pid,)).fetchall()
+            for i, row in enumerate(rows, 1):
+                conn.execute("UPDATE messages SET seq=? WHERE id=?", (i, row["id"]))
+        for c in conn.execute("SELECT agent, project_id, seen_seq, done_seq, last_offered FROM cursors").fetchall():
+            def remap(v):
+                return conn.execute("SELECT COUNT(*) FROM messages WHERE project_id=? AND id <= ?",
+                                    (c["project_id"], int(v or 0))).fetchone()[0]
+            conn.execute(
+                "UPDATE cursors SET seen_seq=?, done_seq=?, last_offered=? WHERE agent=? AND project_id=?",
+                (remap(c["seen_seq"]), remap(c["done_seq"]), remap(c["last_offered"]), c["agent"], c["project_id"]))
+    wcols = {r["name"] for r in conn.execute("PRAGMA table_info(wire)").fetchall()}
+    if "seq" not in wcols:
+        conn.execute("ALTER TABLE wire ADD COLUMN seq INTEGER")
+        for p in conn.execute("SELECT id FROM projects").fetchall():
+            pid = p["id"]
+            rows = conn.execute("SELECT id FROM wire WHERE project_id=? ORDER BY id ASC", (pid,)).fetchall()
+            for i, row in enumerate(rows, 1):
+                conn.execute("UPDATE wire SET seq=? WHERE id=?", (i, row["id"]))
+        for c in conn.execute("SELECT agent, project_id, ack_seq FROM wire_cursors").fetchall():
+            n = conn.execute("SELECT COUNT(*) FROM wire WHERE project_id=? AND id <= ?",
+                             (c["project_id"], int(c["ack_seq"] or 0))).fetchone()[0]
+            conn.execute("UPDATE wire_cursors SET ack_seq=? WHERE agent=? AND project_id=?",
+                         (n, c["agent"], c["project_id"]))
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_proj_seq ON messages(project_id, seq)")
+    conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_wire_proj_seq ON wire(project_id, seq)")
+
+
 def _migrate(conn):
-    """老库升级：projects 加 watcher / about 列。"""
+    """老库升级：projects 加 watcher / about 列；messages / wire 加房间内 seq。"""
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(projects)").fetchall()}
     if "watcher" not in cols:
         conn.execute("ALTER TABLE projects ADD COLUMN watcher INTEGER NOT NULL DEFAULT 0")
@@ -247,6 +288,7 @@ def _migrate(conn):
         conn.execute("ALTER TABLE projects ADD COLUMN archived_at TEXT")
     if "archived_by" not in cols:
         conn.execute("ALTER TABLE projects ADD COLUMN archived_by TEXT")
+    _migrate_room_seq(conn)
 
 
 def init_db():
@@ -1031,7 +1073,7 @@ CTX_NOTE = "按房间可见消息条数/字数统计，是体量代理指标，�
 
 
 def _handoff_baseline(conn, pid, thread=None):
-    """最近一次 handoff 的 (after_msg_id, ts)。新数据按消息 id 游标比（避免同秒歧义），老数据退回按时间比。"""
+    """最近一次 handoff 的 (after_msg_id, ts)。新数据按房间内消息 seq 比（避免同秒歧义），老数据退回按时间比。"""
     if thread:
         row = conn.execute(
             "SELECT ts, payload FROM wire WHERE project_id=? AND thread=? AND op='handoff' ORDER BY id DESC LIMIT 1",
@@ -1066,7 +1108,7 @@ def _room_since_handoff(conn, pid):
     after, base_ts = _handoff_baseline(conn, pid, None)
     if after is not None:
         r = conn.execute(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(body)),0) AS c FROM messages WHERE project_id=? AND id > ?",
+            "SELECT COUNT(*) AS n, COALESCE(SUM(LENGTH(body)),0) AS c FROM messages WHERE project_id=? AND seq > ?",
             (pid, after)).fetchone()
     else:
         r = conn.execute(
@@ -1253,7 +1295,7 @@ def take_task(project="default", ref="", agent=""):
         claimed_n = cur.rowcount
         conn.commit()
         max_id = conn.execute(
-            "SELECT COALESCE(MAX(id),0) AS m FROM messages WHERE project_id=?", (pid,)).fetchone()["m"]
+            "SELECT COALESCE(MAX(seq),0) AS m FROM messages WHERE project_id=?", (pid,)).fetchone()["m"]
         unread_left = _count(conn, agent, pid, _cursor(conn, agent, pid)["seen_seq"])
         watcher_on = bool(conn.execute("SELECT watcher FROM projects WHERE id=?", (pid,)).fetchone()["watcher"])
         # 接棒即清账：旧消息由接棒单承接，把该 Agent 的 seen/done 游标推到当前，
@@ -1280,7 +1322,7 @@ def take_task(project="default", ref="", agent=""):
     conn = connect()
     try:
         max_id = conn.execute(
-            "SELECT COALESCE(MAX(id),0) AS m FROM messages WHERE project_id=?",
+            "SELECT COALESCE(MAX(seq),0) AS m FROM messages WHERE project_id=?",
             (_pid(conn, project),)).fetchone()["m"]
     finally:
         conn.close()
@@ -1531,13 +1573,14 @@ def send(sender, to, body="", kind="say", thread=None, project="default", refs=N
             m["forced"] = True
         cur = conn.execute(
             """INSERT INTO messages(ts, project_id, sender, to_json, kind, thread, body, summary, refs,
-                                    needs_reply, state, meta)
-               VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                                    needs_reply, state, meta, seq)
+               SELECT ?,?,?,?,?,?,?,?,?,?,?,?, COALESCE(MAX(seq),0)+1 FROM messages WHERE project_id=?""",
             (now_str(), pid, sender, json.dumps(to, ensure_ascii=False), kind, thread, body,
              _make_summary(body, summary), json.dumps(refs, ensure_ascii=False) if refs else None,
-             int(bool(needs_reply)), "open", json.dumps(m, ensure_ascii=False) if m else None),
+             int(bool(needs_reply)), "open", json.dumps(m, ensure_ascii=False) if m else None, pid),
         )
-        new_id = cur.lastrowid
+        new_row = conn.execute("SELECT id, seq FROM messages WHERE id=?", (cur.lastrowid,)).fetchone()
+        new_id, new_seq = new_row["id"], new_row["seq"]
         if thread:
             _sync_task_meta(conn, pid)  # 新 thread 首次出现即分配 $任务号；幂等
         resolved = 0
@@ -1557,7 +1600,7 @@ def send(sender, to, body="", kind="say", thread=None, project="default", refs=N
         conn.commit()
     finally:
         conn.close()
-    out = {"ok": True, "id": new_id, "ts": now_str(), "to": to, "project": project}
+    out = {"ok": True, "id": new_seq, "ts": now_str(), "to": to, "project": project}
     if resolved:
         out["resolved"] = resolved
     return out
@@ -1571,6 +1614,8 @@ def _addressed_sql(agent):
 
 def _row_to_dict(r, full=True):
     d = dict(r)
+    if d.get("seq") is not None:
+        d["id"] = d["seq"]
     try:
         d["to"] = json.loads(d.pop("to_json", "[]"))
     except Exception:
@@ -1604,7 +1649,7 @@ def _cursor(conn, agent, pid):
 def _count(conn, agent, pid, after_col):
     sql, pat = _addressed_sql(agent)
     return conn.execute(
-        "SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND id > ? AND sender != ? AND " + sql,
+        "SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND seq > ? AND sender != ? AND " + sql,
         (pid, after_col, agent, pat),
     ).fetchone()["n"]
 
@@ -1625,7 +1670,7 @@ def peek(agent, project="default"):
 
 
 def poll(agent, project="default", limit=20, mode="index", budget=None):
-    """取未读（id > seen_seq）。index 模式只回索引行；full 模式在预算内回全文。"""
+    """取未读（seq > seen_seq，房间内序号）。index 模式只回索引行；full 模式在预算内回全文。"""
     conn = connect()
     try:
         check_agent(conn, agent)
@@ -1635,8 +1680,8 @@ def poll(agent, project="default", limit=20, mode="index", budget=None):
         last = c["seen_seq"]
         sql, pat = _addressed_sql(agent)
         rows = conn.execute(
-            "SELECT * FROM messages WHERE project_id=? AND id > ? AND sender != ? AND " + sql +
-            " ORDER BY id ASC LIMIT ?",
+            "SELECT * FROM messages WHERE project_id=? AND seq > ? AND sender != ? AND " + sql +
+            " ORDER BY seq ASC LIMIT ?",
             (pid, last, agent, pat, int(limit)),
         ).fetchall()
         items = []
@@ -1654,7 +1699,7 @@ def poll(agent, project="default", limit=20, mode="index", budget=None):
                 used += len(r["body"] or "")
             else:
                 items.append(_row_to_dict(r, full=False))
-        next_seq = max([r["id"] for r in rows], default=last)
+        next_seq = max([r["seq"] for r in rows], default=last)
         if rows:
             conn.execute(
                 "UPDATE cursors SET seen_seq=?, last_offered=MAX(COALESCE(last_offered,0), ?), updated=? "
@@ -1666,7 +1711,7 @@ def poll(agent, project="default", limit=20, mode="index", budget=None):
         new_left = _count(conn, agent, pid, next_seq)
         done = c["done_seq"]
         in_hand = conn.execute(
-            "SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND id > ? AND id <= ? AND sender != ? AND " + sql,
+            "SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND seq > ? AND seq <= ? AND sender != ? AND " + sql,
             (pid, done, next_seq, agent, pat),
         ).fetchone()["n"]
         since = _room_since_handoff(conn, pid)
@@ -1693,19 +1738,38 @@ def _check_room_access(conn, row, project, agent, what="读取"):
         return
     pid = _pid(conn, project)
     if row["project_id"] != pid:
-        raise RuleError("wrong_room", "消息 #%s 不在当前房间「%s」，不能%s" % (row["id"], project, what),
+        raise RuleError("wrong_room", "消息 #%s 不在当前房间「%s」，不能%s" % (row["seq"], project, what),
                         "先确认当前房间（colon whoami / colon use <key>），跨房间消息不可见也不可操作")
     if agent and agent != RESERVED_HUMAN and not _is_member(conn, pid, agent):
         raise RuleError("not_member", "%s 还没加入房间「%s」，不能%s消息" % (agent, project, what),
                         "先加入房间：colon join %s --project %s" % (agent, project))
 
 
+def _find_msg_by_seq(conn, msg_id, project=None):
+    """按房间内序号定位消息。带 project 时只在本房间找；不带 project 时若多房间重号则要求补房间。"""
+    try:
+        n = int(msg_id)
+    except (TypeError, ValueError):
+        raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+    if project is not None:
+        pid = _pid(conn, project)
+        row = conn.execute("SELECT * FROM messages WHERE project_id=? AND seq=?", (pid, n)).fetchone()
+        if not row:
+            raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+        return row
+    rows = conn.execute("SELECT * FROM messages WHERE seq=?", (n,)).fetchall()
+    if not rows:
+        raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+    if len(rows) > 1:
+        raise RuleError("need_project", "消息 #%s 在多个房间都存在，请带上 --project" % msg_id,
+                        "消息号按房间独立编号，每个房间都从 #1 开始")
+    return rows[0]
+
+
 def read(msg_id, project=None, agent=None):
     conn = connect()
     try:
-        row = conn.execute("SELECT * FROM messages WHERE id=?", (int(msg_id),)).fetchone()
-        if not row:
-            raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+        row = _find_msg_by_seq(conn, msg_id, project)
         _check_room_access(conn, row, project, agent, "读取")
         if agent and agent != RESERVED_HUMAN:
             _active_or_raise(conn, row["project_id"])
@@ -1715,7 +1779,7 @@ def read(msg_id, project=None, agent=None):
 
 
 def pending(agent, project="default", limit=50):
-    """在手：读到了但还没 ack 掉的消息（done < id <= seen）。"""
+    """在手：读到了但还没 ack 掉的消息（done < seq <= seen）。"""
     conn = connect()
     try:
         pid = _pid(conn, project)
@@ -1723,8 +1787,8 @@ def pending(agent, project="default", limit=50):
         c = _cursor(conn, agent, pid)
         sql, pat = _addressed_sql(agent)
         rows = conn.execute(
-            "SELECT * FROM messages WHERE project_id=? AND id > ? AND id <= ? AND sender != ? AND " + sql +
-            " ORDER BY id ASC LIMIT ?",
+            "SELECT * FROM messages WHERE project_id=? AND seq > ? AND seq <= ? AND sender != ? AND " + sql +
+            " ORDER BY seq ASC LIMIT ?",
             (pid, c["done_seq"], c["seen_seq"], agent, pat, int(limit)),
         ).fetchall()
         return {"agent": agent, "project": project, "done_seq": c["done_seq"],
@@ -1734,8 +1798,8 @@ def pending(agent, project="default", limit=50):
         conn.close()
 
 
-def _check_proof(conn, upto, proof):
-    """凭据校验：文件真实存在，且在本条消息之后被改过。"""
+def _check_proof(conn, pid, upto, proof):
+    """凭据校验：文件真实存在，且在本条消息之后被改过。upto 是房间内消息序号。"""
     if not proof:
         return None
     raw = proof.strip()
@@ -1749,7 +1813,7 @@ def _check_proof(conn, upto, proof):
     if not p.is_file():
         raise RuleError("bad_proof", "凭据文件不存在：%s" % path_part,
                         "先真正落盘，再 ack；或 --force 跳过校验")
-    row = conn.execute("SELECT ts FROM messages WHERE id=?", (int(upto),)).fetchone()
+    row = conn.execute("SELECT ts FROM messages WHERE project_id=? AND seq=?", (pid, int(upto))).fetchone()
     msg_ts = row["ts"] if row else ""
     mtime = datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
     if msg_ts and mtime < msg_ts:
@@ -1776,7 +1840,7 @@ def ack(agent, upto=None, project="default", proof=None, force=False):
         clamped = new < want
         proof_info = None
         if new > last and proof and not force:
-            proof_info = _check_proof(conn, new, proof)
+            proof_info = _check_proof(conn, pid, new, proof)
         if new > last and not proof and not force and _env_int("COLON_ACK_REQUIRE_PROOF", 0) == 1:
             raise RuleError("no_proof", "本机开启了强制凭据：ack 需要 --proof 文件:行")
         conn.execute(
@@ -1785,7 +1849,7 @@ def ack(agent, upto=None, project="default", proof=None, force=False):
         )
         conn.execute("UPDATE agents SET last_seen=? WHERE name=?", (now_str(), agent))
         conn.commit()
-        dn = conn.execute("SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND id > ? AND id <= ? AND sender != ? AND "
+        dn = conn.execute("SELECT COUNT(*) AS n FROM messages WHERE project_id=? AND seq > ? AND seq <= ? AND sender != ? AND "
                           + _addressed_sql(agent)[0],
                           (pid, new, c["seen_seq"], agent, _addressed_sql(agent)[1])).fetchone()["n"]
     finally:
@@ -1801,15 +1865,13 @@ def ack(agent, upto=None, project="default", proof=None, force=False):
 def claim(agent, msg_id, project=None):
     conn = connect()
     try:
-        row = conn.execute("SELECT * FROM messages WHERE id=?", (int(msg_id),)).fetchone()
-        if not row:
-            raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+        row = _find_msg_by_seq(conn, msg_id, project)
         check_agent(conn, agent)
         _check_room_access(conn, row, project, agent, "认领")
         _active_or_raise(conn, row["project_id"])
-        conn.execute("UPDATE messages SET claimed_by=?, claimed_at=? WHERE id=?", (agent, now_str(), int(msg_id)))
+        conn.execute("UPDATE messages SET claimed_by=?, claimed_at=? WHERE id=?", (agent, now_str(), row["id"]))
         conn.commit()
-        return {"ok": True, "id": int(msg_id), "claimed_by": agent, "claimed_at": now_str()}
+        return {"ok": True, "id": row["seq"], "claimed_by": agent, "claimed_at": now_str()}
     finally:
         conn.close()
 
@@ -1817,14 +1879,12 @@ def claim(agent, msg_id, project=None):
 def resolve(msg_id, agent=None, project=None):
     conn = connect()
     try:
-        row = conn.execute("SELECT * FROM messages WHERE id=?", (int(msg_id),)).fetchone()
-        if not row:
-            raise RuleError("not_found", "消息不存在：#%s" % msg_id)
+        row = _find_msg_by_seq(conn, msg_id, project)
         _check_room_access(conn, row, project, agent, "标记答复")
         _active_or_raise(conn, row["project_id"])
-        conn.execute("UPDATE messages SET state='answered' WHERE id=?", (int(msg_id),))
+        conn.execute("UPDATE messages SET state='answered' WHERE id=?", (row["id"],))
         conn.commit()
-        return {"ok": True, "id": int(msg_id), "state": "answered"}
+        return {"ok": True, "id": row["seq"], "state": "answered"}
     finally:
         conn.close()
 
@@ -1834,9 +1894,9 @@ def mark_seen(agent, project="default", upto=None):
     conn = connect()
     try:
         pid = _pid(conn, project)
-        row = conn.execute("SELECT MAX(id) AS m FROM messages WHERE project_id=?", (pid,)).fetchone()
+        row = conn.execute("SELECT MAX(seq) AS m FROM messages WHERE project_id=?", (pid,)).fetchone()
         newest = row["m"] or 0
-        target = newest if upto is None else int(upto)
+        target = newest if upto is None else max(0, min(newest, int(upto)))
         c = _cursor(conn, agent, pid)
         conn.execute("UPDATE cursors SET seen_seq=MAX(seen_seq, ?), updated=? WHERE agent=? AND project_id=?",
                      (target, now_str(), agent, pid))
@@ -1852,13 +1912,13 @@ def messages(limit=50, since=0, before=0, project="default"):
     try:
         pid = _pid(conn, project)
         if since:
-            rows = conn.execute("SELECT * FROM messages WHERE project_id=? AND id > ? ORDER BY id DESC LIMIT ?",
+            rows = conn.execute("SELECT * FROM messages WHERE project_id=? AND seq > ? ORDER BY seq DESC LIMIT ?",
                                 (pid, int(since), int(limit))).fetchall()
         elif before:
-            rows = conn.execute("SELECT * FROM messages WHERE project_id=? AND id < ? ORDER BY id DESC LIMIT ?",
+            rows = conn.execute("SELECT * FROM messages WHERE project_id=? AND seq < ? ORDER BY seq DESC LIMIT ?",
                                 (pid, int(before), int(limit))).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM messages WHERE project_id=? ORDER BY id DESC LIMIT ?",
+            rows = conn.execute("SELECT * FROM messages WHERE project_id=? ORDER BY seq DESC LIMIT ?",
                                 (pid, int(limit))).fetchall()
         return [_row_to_dict(r, full=True) for r in rows]
     finally:
@@ -1870,6 +1930,8 @@ def messages(limit=50, since=0, before=0, project="default"):
 
 def _wire_row(r, full=True):
     d = dict(r)
+    if d.get("seq") is not None:
+        d["id"] = d["seq"]
     try:
         d["to"] = json.loads(d.pop("to_json", "[]"))
     except Exception:
@@ -1914,20 +1976,21 @@ def wire_post(sender, to, thread, op, ref=None, digest=None, note="", payload=No
                             "先加入房间：colon join %s --project %s" % (sender, project))
         to = _check_to(conn, to, pid)
         cur = conn.execute(
-            "INSERT INTO wire(ts, project_id, sender, to_json, thread, op, ref, digest, note, payload) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?)",
-            (now_str(), pid, sender, json.dumps(to, ensure_ascii=False), thread, op, ref, digest, note, payload_text),
+            "INSERT INTO wire(ts, project_id, sender, to_json, thread, op, ref, digest, note, payload, seq) "
+            "SELECT ?,?,?,?,?,?,?,?,?,?, COALESCE(MAX(seq),0)+1 FROM wire WHERE project_id=?",
+            (now_str(), pid, sender, json.dumps(to, ensure_ascii=False), thread, op, ref, digest, note, payload_text, pid),
         )
-        wid = cur.lastrowid
+        wrow = conn.execute("SELECT id, seq FROM wire WHERE id=?", (cur.lastrowid,)).fetchone()
+        wid, wseq = wrow["id"], wrow["seq"]
         conn.execute("UPDATE agents SET last_seen=? WHERE name=?", (now_str(), sender))
         conn.commit()
     finally:
         conn.close()
-    return {"ok": True, "id": wid, "ts": now_str(), "wire": True, "op": op, "thread": thread, "to": to}
+    return {"ok": True, "id": wseq, "ts": now_str(), "wire": True, "op": op, "thread": thread, "to": to}
 
 
 def wire_pull(agent, project="default", thread=None, limit=50):
-    """收机面信号（id > ack_seq，发给我的或 @all 的、别人发的）。pull 即推进机面游标。"""
+    """收机面信号（seq > ack_seq，发给我的或 @all 的、别人发的）。pull 即推进机面游标。"""
     conn = connect()
     try:
         check_agent(conn, agent)
@@ -1938,20 +2001,20 @@ def wire_pull(agent, project="default", thread=None, limit=50):
         sql, pat = _addressed_sql(agent)
         if thread:
             rows = conn.execute(
-                "SELECT * FROM wire WHERE project_id=? AND id>? AND sender!=? AND thread=? AND " + sql +
-                " ORDER BY id ASC LIMIT ?", (pid, last, agent, thread, pat, int(limit))).fetchall()
+                "SELECT * FROM wire WHERE project_id=? AND seq>? AND sender!=? AND thread=? AND " + sql +
+                " ORDER BY seq ASC LIMIT ?", (pid, last, agent, thread, pat, int(limit))).fetchall()
         else:
             rows = conn.execute(
-                "SELECT * FROM wire WHERE project_id=? AND id>? AND sender!=? AND " + sql +
-                " ORDER BY id ASC LIMIT ?", (pid, last, agent, pat, int(limit))).fetchall()
-        next_seq = max([r["id"] for r in rows], default=last)
+                "SELECT * FROM wire WHERE project_id=? AND seq>? AND sender!=? AND " + sql +
+                " ORDER BY seq ASC LIMIT ?", (pid, last, agent, pat, int(limit))).fetchall()
+        next_seq = max([r["seq"] for r in rows], default=last)
         if rows:
             conn.execute(
                 "INSERT INTO wire_cursors(agent, project_id, ack_seq, updated) VALUES(?,?,?,?) "
                 "ON CONFLICT(agent, project_id) DO UPDATE SET ack_seq=excluded.ack_seq, updated=excluded.updated",
                 (agent, pid, next_seq, now_str()))
             conn.commit()
-        left = conn.execute("SELECT COUNT(*) n FROM wire WHERE project_id=? AND id>? AND sender!=? AND " + sql,
+        left = conn.execute("SELECT COUNT(*) n FROM wire WHERE project_id=? AND seq>? AND sender!=? AND " + sql,
                             (pid, next_seq, agent, pat)).fetchone()["n"]
     finally:
         conn.close()
@@ -1964,10 +2027,10 @@ def wire_list(project="default", thread=None, limit=50):
     try:
         pid = _pid(conn, project)
         if thread:
-            rows = conn.execute("SELECT * FROM wire WHERE project_id=? AND thread=? ORDER BY id DESC LIMIT ?",
+            rows = conn.execute("SELECT * FROM wire WHERE project_id=? AND thread=? ORDER BY seq DESC LIMIT ?",
                                 (pid, thread, int(limit))).fetchall()
         else:
-            rows = conn.execute("SELECT * FROM wire WHERE project_id=? ORDER BY id DESC LIMIT ?",
+            rows = conn.execute("SELECT * FROM wire WHERE project_id=? ORDER BY seq DESC LIMIT ?",
                                 (pid, int(limit))).fetchall()
         return [_wire_row(r) for r in rows]
     finally:
@@ -2035,12 +2098,12 @@ def _discover_threads(conn, pid):
     """本房间出现过的 thread，按首次出现顺序（消息优先，其次机面信号）。"""
     out = []
     for r in conn.execute(
-            "SELECT thread, MIN(id) AS first FROM messages WHERE project_id=? AND thread IS NOT NULL "
+            "SELECT thread, MIN(seq) AS first FROM messages WHERE project_id=? AND thread IS NOT NULL "
             "AND trim(thread)!='' GROUP BY thread ORDER BY first", (pid,)).fetchall():
         if r["thread"] not in out and not _is_junk_thread(r["thread"]):
             out.append(r["thread"])
     for r in conn.execute(
-            "SELECT thread, MIN(id) AS first FROM wire WHERE project_id=? AND thread IS NOT NULL "
+            "SELECT thread, MIN(seq) AS first FROM wire WHERE project_id=? AND thread IS NOT NULL "
             "AND trim(thread)!='' GROUP BY thread ORDER BY first", (pid,)).fetchall():
         if r["thread"] not in out and not _is_junk_thread(r["thread"]):
             out.append(r["thread"])
@@ -2485,9 +2548,9 @@ def board():
                     stat.append({"agent": a["name"], "label": a["label"], "kind": a["kind"],
                                  "unclaimed_new": unseen, "in_hand": 0, "seen_seq": 0, "done_seq": 0})
                     continue
-                new = conn.execute("SELECT COUNT(*) n FROM messages WHERE project_id=? AND id>? AND sender!=? AND " + sql,
+                new = conn.execute("SELECT COUNT(*) n FROM messages WHERE project_id=? AND seq>? AND sender!=? AND " + sql,
                                    (pid, c["seen_seq"], a["name"], pat)).fetchone()["n"]
-                hand = conn.execute("SELECT COUNT(*) n FROM messages WHERE project_id=? AND id>? AND id<=? AND sender!=? AND " + sql,
+                hand = conn.execute("SELECT COUNT(*) n FROM messages WHERE project_id=? AND seq>? AND seq<=? AND sender!=? AND " + sql,
                                     (pid, c["done_seq"], c["seen_seq"], a["name"], pat)).fetchone()["n"]
                 stat.append({"agent": a["name"], "label": a["label"], "kind": a["kind"],
                              "unclaimed_new": new, "in_hand": hand,

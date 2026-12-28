@@ -539,9 +539,9 @@ class ColonnadeTest(unittest.TestCase):
             conn.execute("INSERT INTO task_closed(project_id,thread,closed_by,closed_at) VALUES(?,?,?,?)",
                          (pid, "302", "@human", "2026-12-24 00:00:00"))
             # 再来一条 thread=302 的历史消息，模拟当时把消息号当线程
-            conn.execute("INSERT INTO messages(ts,project_id,sender,to_json,kind,thread,body,state) "
-                         "VALUES(?,?,?,?,?,?,?,?)",
-                         ("2026-12-24 00:00:00", pid, "@doubao", '["@human"]', "say", "302", "历史消息", "done"))
+            conn.execute("INSERT INTO messages(ts,project_id,sender,to_json,kind,thread,body,state,seq) "
+                         "SELECT ?,?,?,?,?,?,?,?, COALESCE(MAX(seq),0)+1 FROM messages WHERE project_id=?",
+                         ("2026-12-24 00:00:00", pid, "@doubao", '["@human"]', "say", "302", "历史消息", "done", pid))
             conn.commit()
         finally:
             conn.close()

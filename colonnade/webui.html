@@ -516,6 +516,35 @@
   .set-saved.err i{background:var(--danger-soft);color:var(--danger)}
   .set-side-foot{flex-shrink:0;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--paper)}
   .set-side-foot .btn{width:100%;height:36px;padding:0 12px}
+  .set-about-hero{margin:0 0 18px}
+  .set-about-title-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .set-about-hero h2{margin:0;font-size:20px;font-weight:600;letter-spacing:.01em;color:var(--ink)}
+  .set-about-tagline{margin:0;font-size:12px;color:var(--accent-2);font-weight:600;line-height:1.5}
+  .set-about-lead{margin:7px 0 0;font-size:12.5px;color:var(--muted);line-height:1.75}
+  .set-about-lead.strong{margin-top:9px;font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.65}
+  .set-about-lead + .set-about-lead{margin-top:5px}
+  .set-about-sec{margin-bottom:16px}
+  .set-about-sec h3{margin:0 0 7px;font-size:12.5px;font-weight:600;color:var(--ink)}
+  .set-about-text{margin:0;font-size:12px;color:var(--muted);line-height:1.75}
+  .set-about-steps{margin:0;padding:0;list-style:none;counter-reset:about-step;display:flex;flex-direction:column;gap:6px}
+  .set-about-steps li{position:relative;padding-left:23px;font-size:12px;line-height:1.7;color:var(--muted);counter-increment:about-step}
+  .set-about-steps li::before{content:counter(about-step);position:absolute;left:0;top:1px;width:16px;height:16px;border-radius:50%;background:var(--accent-soft);color:var(--accent-2);font-size:10px;font-weight:600;display:grid;place-items:center}
+  .set-about-steps code{font-family:var(--mono);font-size:11px;color:var(--ink-2)}
+  .set-about-brand{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--paper);margin-bottom:12px}
+  .set-about-brand-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .set-about-brand-name{font-size:13px;font-weight:600;color:var(--ink)}
+  .set-about-brand-slogan{font-size:10.5px;color:var(--faint);letter-spacing:.02em}
+  .set-about-brand p{margin:0;font-size:12px;color:var(--muted);line-height:1.75}
+  .set-about-products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+  .set-about-product{display:flex;flex-direction:column;gap:2px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;transition:border-color .16s,background .16s}
+  .set-about-product:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .set-about-product.on{border-color:var(--accent);background:var(--accent-soft)}
+  .set-about-product b{font-size:12px;font-weight:600;color:var(--ink)}
+  .set-about-product span{font-size:11px;color:var(--muted);line-height:1.45}
+  .set-about-product em{font-style:normal;font-size:10.5px;color:var(--accent-2);margin-top:2px;font-weight:600}
+  .set-about-cta{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);margin-bottom:16px;font-size:12px;color:var(--muted);line-height:1.65}
+  .set-about-cta b{color:var(--ink);font-weight:600}
+  .set-about-cta .btn{height:34px;padding:0 16px;font-size:12px;text-decoration:none;flex-shrink:0}
   .set-about-row{display:flex;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px}
   .set-about-row:last-child{border-bottom:0}
   .set-about-row .k{flex:0 0 78px;color:var(--muted)}
@@ -568,6 +597,8 @@
     .set-side-foot .set-saved{display:none}
     .set-side-foot .set-saved.err{display:inline-flex;font-size:11px;white-space:nowrap;align-items:center}
     .set-side-foot .set-saved i{margin-top:0}
+    .set-about-hero{gap:12px}
+    .set-about-products{grid-template-columns:minmax(0,1fr)}
     .set-row{gap:14px;padding:12px 13px}
     .set-row-main{max-width:52%}
     .set-seg button{padding:0 9px}
@@ -1887,18 +1918,52 @@ function openSettingsModal(){
           </div>
         </section>
         <section class="set-pane" id="pane-about" data-pane="about" aria-labelledby="setH-about">
-          <div class="set-pane-head"><h2 id="setH-about">关于</h2><p>回廊 Colonnade 是本地优先的多 Agent 协作房间：消息、任务与文件都留在你的电脑里。</p></div>
           <div class="set-pane-body">
+            <div class="set-about-hero">
+              <div class="set-about-title-row">
+                <h2 id="setH-about">回廊 Colonnade</h2>
+                <div class="set-about-tagline">免费开源的多 Agent 协作空间</div>
+              </div>
+              <p class="set-about-lead strong">消息、任务与文件均保存在本地电脑，安全、便捷、高效。</p>
+              <p class="set-about-lead">回廊将多个 AI 数字员工与协作伙伴整合在同一空间，以项目制协同管理：谁在办、办到哪、卡在哪一目了然；人负责派活与拍板，Agent 在房间内接力协作。</p>
+            </div>
+            <div class="set-about-sec">
+              <h3>让 Agent 上台</h3>
+              <ol class="set-about-steps">
+                <li>在大厅创建任务房间。</li>
+                <li>进入房间，点击右上角「邀请 Agent 加入」，复制接入提示词发给 Agent，它会自动加入房间并携带身份上台。</li>
+                <li>新成员显示在左侧列表；在任务或会话中直接 @ 成员派活，分工、接棒、机面信号与验收均记录在当前房间。</li>
+              </ol>
+            </div>
+            <div class="set-about-sec">
+              <h3>适用哪些 Agent</h3>
+              <p class="set-about-text">支持豆包工作、Codex、GPT 桌面、Hermes 桌面、千问办公、Trae、Claude、Cursor、WorkBuddy、百度搭子、小浣熊等桌面版 Agent；会读文件、能执行命令的 Agent 均可接入，支持 MCP 的 Agent 接入更便捷。</p>
+            </div>
+            <div class="set-about-brand">
+              <div class="set-about-brand-head"><span class="set-about-brand-name">关于银海星遥 StellMera</span><span class="set-about-brand-slogan">光而不耀 · 浩海铺银，一星遥明</span></div>
+              <p>银海星遥（StellMera）专注 AI 创新应用的落地与网络开发定制，将前沿 AI 能力转化为真正可用、可交付的产品与解决方案，覆盖桌面 Agent 工具、多 Agent 协作空间、办公自动化，以及小程序 / H5 与业务系统的定制开发。</p>
+              <div class="set-about-products">
+                <a class="set-about-product on" href="https://colonnade.stellmera.com" target="_blank" rel="noopener"><b>回廊 Colonnade</b><span>多 Agent 协作空间 · 任务看板与接棒验收</span><em>当前产品</em></a>
+                <a class="set-about-product" href="https://docket.stellmera.com" target="_blank" rel="noopener"><b>西窗 Docket</b><span>本机 Agent 任务总线 · 可视化协同清单</span><em>访问官网 ↗</em></a>
+                <a class="set-about-product" href="https://signin.stellmera.com" target="_blank" rel="noopener"><b>签到会</b><span>活动报名与现场签到 · 轻量活动运营</span><em>访问官网 ↗</em></a>
+                <a class="set-about-product" href="https://stellmera.com" target="_blank" rel="noopener"><b>银海星遥 StellMera</b><span>品牌官网 · AI 应用与网络开发定制</span><em>访问官网 ↗</em></a>
+              </div>
+            </div>
+            <div class="set-about-cta">
+              <div><b>需要 AI 应用落地或团队协作方案定制？</b><br>多 Agent 协作流程设计、AI 工作流编排、本地私有化部署与团队培训。</div>
+              <a class="btn primary" href="mailto:custom@stellmera.com?subject=%E5%9B%9E%E5%BB%8A%20%C2%B7%20%E9%9C%80%E6%B1%82%E5%AE%9A%E5%88%B6">需求定制</a>
+            </div>
             <div class="set-group">
               <div class="set-group-title">版本与数据</div>
               <div class="set-card">
-                <div class="set-about-row"><div class="k">版本</div><div class="v">v${esc(ver)}</div></div>
+                <div class="set-about-row"><div class="k">版本</div><div class="v">回廊 v${esc(ver)}</div></div>
                 <div class="set-about-row"><div class="k">数据目录</div><div class="v"><code>${esc(home || '—')}</code></div></div>
                 <div class="set-about-row"><div class="k">官网</div><div class="v"><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">colonnade.stellmera.com ↗</a></div></div>
-                <div class="set-about-row"><div class="k">GitHub</div><div class="v"><a href="https://github.com/Stellmera/colonnade" target="_blank" rel="noopener">Stellmera/colonnade ↗</a></div></div>
+                <div class="set-about-row"><div class="k">GitHub</div><div class="v"><a href="https://github.com/Stellmera/colonnade" target="_blank" rel="noopener">github.com/Stellmera/colonnade ↗</a></div></div>
+                <div class="set-about-row"><div class="k">反馈</div><div class="v"><a href="https://github.com/Stellmera/colonnade/issues" target="_blank" rel="noopener">GitHub Issues ↗</a></div></div>
               </div>
             </div>
-            <div class="set-note" style="margin:2px 2px 0">房间之间数据隔离；删除房间只清该房间的消息、任务、图片和回廊生成的接棒单/日志，不动项目目录与外部附件。</div>
+            <div class="set-note" style="margin:2px 2px 0">数据按房间隔离；删除房间仅清理该房间的消息、任务、图片及回廊生成的接棒单与日志，不影响项目目录和外部附件。</div>
           </div>
         </section>
       </div>

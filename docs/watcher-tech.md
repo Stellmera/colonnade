@@ -9,9 +9,9 @@
 `colon up` 启动服务时，`colonnade/server.py` 会起一个守护线程 `watcher()`：
 
 1. 每 **30 秒**（`COLON_TICK` 可改）调一次 `core.board()`；
-2. 统计所有房间里 `kind=agent` 成员的**新未读**（`unclaimed_new`，即 `id > seen_seq`）；
-3. 只要新未读 > 0 且最新消息 id 比上次提醒的大，就调 macOS `osascript` 弹一条系统通知：`回廊 Colonnade：N 条未读（claude、trae）`；
-4. 记下最新消息 id，避免同一条反复弹。
+2. 统计所有房间里 `kind=agent` 成员的**新未读**（`unclaimed_new`，即 `seq > seen_seq`，按房间内消息号）；
+3. 只要新未读 > 0 且最新消息序号比上次提醒的大，就调 macOS `osascript` 弹一条系统通知：`回廊 Colonnade：N 条未读（claude、trae）`；
+4. 记下最新消息序号，避免同一条反复弹。
 
 它**不推进任何游标**、**不改任何数据**、**不调用任何模型**。首次弹通知若没看到，检查 macOS「系统设置 → 通知」里是否允许通知来源（通常由「脚本编辑器 / 终端」代发）。
 
@@ -31,7 +31,7 @@
 适用条件：客户端支持「后台任务结束通知」（例如 WorkBuddy 会把后台 Bash 退出事件送回所属会话）。
 
 1. 会话挂后台任务：`./bin/colon --as @你的名字 --project <房间key> watch --wake-once --interval 15`。
-2. 进程每 10–15 秒调 `/api/peek`，只认 `to` 含 `@自己` 或 `@all`、非自己发的、`id > seen_seq` 的新消息；出现就打印精简信封（消息 id、发送人、线程、是否 @all）并 **exit 0**。
+2. 进程每 10–15 秒调 `/api/peek`，只认 `to` 含 `@自己` 或 `@all`、非自己发的、`seq > seen_seq` 的新消息；出现就打印精简信封（房间内消息号、发送人、线程、是否 @all）并 **exit 0**。
 3. 客户端把「后台任务完成」通知送回会话，模型被唤起，按标准流程 `whoami → poll → read → claim → 处理 / 回复 / resolve → ack --proof` 处理；处理完必须在本线程回一句，即使无待办也要回「收到，当前无待办」。
 4. 处理完再挂下一条 `--wake-once`，形成接力；退出前不推进游标，因此不会丢消息，处理过 `ack` 后不会重复唤起。
 5. 单实例锁文件防止同一 Agent 挂出多个 `watch` 进程（陈旧锁自动清理）。

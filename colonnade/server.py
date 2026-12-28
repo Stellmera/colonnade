@@ -321,7 +321,7 @@ class Handler(BaseHTTPRequestHandler):
                     pid = core._pid(conn, proj)
                     total = conn.execute("SELECT COUNT(*) n FROM messages WHERE project_id=?", (pid,)).fetchone()["n"]
                     older = bool(items) and bool(conn.execute(
-                        "SELECT 1 FROM messages WHERE project_id=? AND id < ? LIMIT 1", (pid, items[-1]["id"])).fetchone())
+                        "SELECT 1 FROM messages WHERE project_id=? AND seq < ? LIMIT 1", (pid, items[-1]["id"])).fetchone())
                 finally:
                     conn.close()
                 return self._json({"items": items, "total": total, "has_more": older})
