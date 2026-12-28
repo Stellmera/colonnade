@@ -224,11 +224,28 @@
   .hall-hero{background:var(--ink-deep);color:#fff;border-radius:var(--radius);padding:22px 24px;margin-bottom:16px;position:relative;overflow:hidden}
   .hall-hero h1{margin:0 0 4px;font-size:22px;letter-spacing:-.01em}
   .hall-hero p{margin:0;font-size:13px;color:#B9CBC6;max-width:640px}
-  .hall-tot{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
-  .hall-tot .ht{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
-  .hall-tot .n{font-size:22px;font-weight:600;line-height:1.2}
-  .hall-tot .k{font-size:11.5px;color:var(--muted)}
+  .hall-sec-hint{white-space:nowrap}
+  .hall-view-toggle{display:inline-flex;align-items:center;gap:2px;padding:2px;margin-left:8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);flex-shrink:0}
+  .hall-view-toggle button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;padding:0;transition:background .16s,color .16s}
+  .hall-view-toggle button:hover{color:var(--ink)}
+  .hall-view-toggle button.on{background:var(--card);color:var(--accent-2);box-shadow:0 1px 3px rgba(16,26,24,.12)}
+  .hall-view-toggle svg{width:16px;height:16px;display:block}
   .hg{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .hall-list{display:flex;flex-direction:column;gap:8px}
+  .hrow{display:flex;align-items:center;gap:12px;min-width:0;padding:11px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px;transition:border-color .16s,box-shadow .16s}
+  .hrow:hover{border-color:var(--line-strong);box-shadow:0 3px 12px rgba(16,26,24,.05)}
+  .hrow .hr-main{display:flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto}
+  .hrow h3{margin:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .hrow .hr-chips{display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden;flex:1 1 auto}
+  .hrow .hr-meta{font-size:11.5px;color:var(--faint);white-space:nowrap;flex-shrink:0}
+  .hrow .hr-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .hrow .hr-acts .btn{height:28px;padding:0 10px;font-size:11.5px}
+  .hrow.archived{opacity:.86}
+  .hrow.archived .hr-meta{margin-left:auto}
+  .hrow.new{border-style:dashed;background:transparent;color:var(--muted);cursor:pointer;font-size:12.5px;gap:8px}
+  .hrow.new b{font-size:13.5px;color:var(--ink)}
+  .hrow.new:hover{border-color:var(--accent);color:var(--accent-2);background:var(--card)}
+  .hrow.new:hover b{color:var(--accent-2)}
   .hcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;display:flex;flex-direction:column;gap:8px;transition:border-color .16s,box-shadow .16s}
   .hcard:hover{border-color:var(--line-strong);box-shadow:0 4px 16px rgba(16,26,24,.06)}
   .hcard .hc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -707,8 +724,15 @@
     .room.hallrow{margin-bottom:0}
     .add-room{margin:0;white-space:nowrap;flex-shrink:0}
     main{overflow:visible;padding:14px 14px 40px}
-    .stats,.hall-tot{grid-template-columns:repeat(3,1fr)}
+    .stats{grid-template-columns:repeat(3,1fr)}
     .hg{grid-template-columns:1fr}
+    .hall-sec-hint{display:none}
+    .hrow{flex-wrap:wrap;gap:8px 10px}
+    .hrow .hr-main{flex:1 1 auto;min-width:0}
+    .hrow .hr-chips{order:3;flex:1 1 100%;overflow:visible;flex-wrap:wrap}
+    .hrow .hr-meta{display:none}
+    .hrow .hr-acts{order:2;margin-left:auto}
+    .hrow.archived .hr-meta{display:block;order:3;flex:1 1 100%;margin-left:0}
     .dispatch .d-row{flex-wrap:wrap}
     .dispatch input#dTitle{flex:1 1 100%}
     .brand small,.top .ghostlink{display:none}
@@ -792,8 +816,12 @@
           <h1>大厅 · 总控台</h1>
           <p>集中查看所有房间的成员、进度与待决策事项，点击房间进入协作空间。</p>
         </div>
-        <div class="hall-tot" id="hallTot"></div>
-        <div class="sec-title"><b>房间</b><span id="hallRoomCount"></span><span class="rule"></span><span>每个房间是独立空间：成员、任务、游标互不串</span></div>
+        <div class="sec-title"><b>房间</b><span id="hallRoomCount"></span><span class="rule"></span><span class="hall-sec-hint">每个房间是独立空间：成员、任务、游标互不串</span>
+          <div class="hall-view-toggle" id="hallViewToggle" role="group" aria-label="房间视图">
+            <button type="button" data-hview="cards" aria-label="卡片视图" title="卡片视图" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="7" height="6" rx="1.6"/><rect x="14" y="4.5" width="6" height="9.5" rx="1.6"/><rect x="4" y="13" width="7" height="6.5" rx="1.6"/><rect x="14" y="16.5" width="6" height="3" rx="1.3"/></svg></button>
+            <button type="button" data-hview="list" aria-label="列表视图" title="列表视图" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="6.5" height="6.5" rx="1.6"/><path d="M14 7.8h6M14 10.8h6"/><rect x="4" y="13" width="6.5" height="6.5" rx="1.6"/><path d="M14 16.2h6M14 19.2h6"/></svg></button>
+          </div>
+        </div>
         <div class="hg" id="hallRooms"></div>
       </div>
 
@@ -914,10 +942,12 @@ const state = {
   pending: null,
   repo: '', showDone: false, threadFilter: null, replyMsgId: null, msgDrafts: {},
   sortMode: 'latest', version: '',
+  hallView: 'cards',
   settingsPane: 'usage',
   settings: {human_name:'human', sort_default:'latest', auto_expand:true, notify_mode:'all', notify:true,
              quiet_start:'', quiet_end:'', theme:'light', font_size:'m', version:'', home:''}
 };
+try { if (localStorage.getItem('colon.hallView') === 'list') state.hallView = 'list'; } catch(_) {}
 /* 人在回廊里的称呼（设置里可改，默认 human） */
 function hname(){ return (state.settings && state.settings.human_name) || 'human'; }
 /* 外观：主题（浅/深）与字号（s/m/l），跟着回廊设置走 */
@@ -1072,25 +1102,44 @@ function renderWakeHint(){
     <span class="wk-state">${on ? '在线会话自动唤醒 · 未开时发口令' : '未开 watcher 时这是标准唤醒方式'}</span>`;
 }
 
+function hallChips(r){
+  const s = r.stats || {};
+  const chips = [];
+  if (s.waiting) chips.push(`<span class="chip s-waiting">待决策 <b>${s.waiting}</b></span>`);
+  if (s.review) chips.push(`<span class="chip s-review">待验收 <b>${s.review}</b></span>`);
+  if (s.blocked) chips.push(`<span class="chip s-blocked">受阻 <b>${s.blocked}</b></span>`);
+  if (s.doing) chips.push(`<span class="chip s-doing">进行中 <b>${s.doing}</b></span>`);
+  if (s.todo) chips.push(`<span class="chip">待接单 <b>${s.todo}</b></span>`);
+  if (s.done) chips.push(`<span class="chip">已完成 <b>${s.done}</b></span>`);
+  return chips;
+}
 function renderHall(){
   const h = state.hall; if (!h) return;
-  const t = h.totals || {};
-  const cells = [['room','房间', t.rooms||0], ['members','成员', t.members||0], ['waiting','待你决策', t.waiting||0],
-                 ['review','待验收', t.review||0], ['blocked','受阻', t.blocked||0], ['doing','进行中', t.doing||0]];
-  $('#hallTot').innerHTML = cells.map(([k,label,n]) => `<div class="ht"><div class="n">${n}</div><div class="k">${label}</div></div>`).join('');
+  const view = state.hallView === 'list' ? 'list' : 'cards';
+  const vt = $('#hallViewToggle');
+  if (vt) {
+    vt.querySelectorAll('button[data-hview]').forEach(b => {
+      const on = b.dataset.hview === view;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
   const rooms = h.rooms.filter(r => !r.is_hall);
   const activeRooms = rooms.filter(r => !r.archived);
   const archivedRooms = rooms.filter(r => r.archived);
   $('#hallRoomCount').textContent = `${activeRooms.length} 个`;
   const cards = activeRooms.map(r => {
-    const s = r.stats || {};
-    const chips = [];
-    if (s.waiting) chips.push(`<span class="chip s-waiting">待决策 <b>${s.waiting}</b></span>`);
-    if (s.review) chips.push(`<span class="chip s-review">待验收 <b>${s.review}</b></span>`);
-    if (s.blocked) chips.push(`<span class="chip s-blocked">受阻 <b>${s.blocked}</b></span>`);
-    if (s.doing) chips.push(`<span class="chip s-doing">进行中 <b>${s.doing}</b></span>`);
-    if (s.todo) chips.push(`<span class="chip">待接单 <b>${s.todo}</b></span>`);
-    if (s.done) chips.push(`<span class="chip">已完成 <b>${s.done}</b></span>`);
+    const chips = hallChips(r);
+    if (view === 'list') {
+      return `<div class="hrow" data-key="${esc(r.key)}">
+        <div class="hr-main"><h3 title="${esc(r.name)}">${esc(r.name)}</h3><span class="kbd">${esc(r.key)}</span>
+          <span class="chip w ${r.watcher ? '' : 'off'}">watcher ${r.watcher ? '开' : '关'}</span></div>
+        <div class="hr-chips"><span class="chip">成员 <b>${r.members}</b></span>${chips.join('') || '<span class="chip">还没有任务</span>'}</div>
+        <div class="hr-meta">${r.last_active ? '最后活动 ' + fmtTime(r.last_active) : '还没人说话'} · 共 ${r.total || 0} 条</div>
+        <div class="hr-acts"><button class="btn ghost" data-hact="edit" data-key="${esc(r.key)}">设置</button>
+          <button class="btn tiny done" data-hact="open" data-key="${esc(r.key)}">进入 →</button></div>
+      </div>`;
+    }
     return `<div class="hcard" data-key="${esc(r.key)}">
       <div class="hc-top"><h3>${esc(r.name)}</h3><span class="kbd">${esc(r.key)}</span>
         <span class="chip w ${r.watcher ? '' : 'off'}">watcher ${r.watcher ? '开' : '关'}</span></div>
@@ -1102,21 +1151,39 @@ function renderHall(){
         <button class="btn tiny done" data-hact="open" data-key="${esc(r.key)}">进入房间 →</button></div>
     </div>`;
   }).join('');
-  const archCards = archivedRooms.map(r => `<div class="hcard" style="opacity:.86" data-key="${esc(r.key)}">
+  const archCards = archivedRooms.map(r => view === 'list'
+    ? `<div class="hrow archived" data-key="${esc(r.key)}">
+        <div class="hr-main"><h3 title="${esc(r.name)}">🔒 ${esc(r.name)}</h3><span class="kbd">${esc(r.key)}</span><span class="chip w off">已关闭 · 只读</span></div>
+        <div class="hr-meta">归档于 ${esc(fmtTime(r.archived_at))} · 共 ${r.total || 0} 条</div>
+        <div class="hr-acts"><button class="btn tiny done" data-hact="open" data-key="${esc(r.key)}">只读查看 →</button></div>
+      </div>`
+    : `<div class="hcard" style="opacity:.86" data-key="${esc(r.key)}">
       <div class="hc-top"><h3>🔒 ${esc(r.name)}</h3><span class="kbd">${esc(r.key)}</span><span class="chip w off">已关闭 · 只读</span></div>
       <div class="hc-about">${r.about ? esc(r.about) : '<span style="color:var(--faint)">还没写简介</span>'}</div>
       <div class="hc-foot"><span>归档于 ${esc(fmtTime(r.archived_at))} · 共 ${r.total || 0} 条</span>
         <button class="btn tiny done" data-hact="open" data-key="${esc(r.key)}">只读查看 →</button></div>
     </div>`).join('');
-  const archBlock = archivedRooms.length ? `<div class="sec-title" style="grid-column:1/-1;margin-top:12px"><b>已关闭（归档）</b><span>${archivedRooms.length} 个</span><span class="rule"></span><span>只读保留，可恢复或永久删除</span></div>${archCards}` : '';
-  $('#hallRooms').innerHTML = cards + `<div class="hcard new" id="hallNewRoom"><div><b>＋ 新建房间</b>填名称和 key（key 可留空自动生成）<br>一个项目一个房间，各自独立</div></div>` + archBlock;
-  $('#hallRooms').querySelectorAll('[data-hact]').forEach(el => el.onclick = e => {
+  const archBlock = archivedRooms.length ? `<div class="sec-title" style="grid-column:1/-1;margin-top:12px"><b>已关闭（归档）</b><span>${archivedRooms.length} 个</span><span class="rule"></span><span class="hall-sec-hint">只读保留，可恢复或永久删除</span></div>${archCards}` : '';
+  const newBlock = view === 'list'
+    ? `<div class="hrow new" id="hallNewRoom"><b>＋ 新建房间</b><span>填名称和 key（key 可留空自动生成）</span></div>`
+    : `<div class="hcard new" id="hallNewRoom"><div><b>＋ 新建房间</b>填名称和 key（key 可留空自动生成）<br>一个项目一个房间，各自独立</div></div>`;
+  const wrap = $('#hallRooms');
+  wrap.className = view === 'list' ? 'hall-list' : 'hg';
+  wrap.innerHTML = cards + newBlock + archBlock;
+  wrap.querySelectorAll('[data-hact]').forEach(el => el.onclick = e => {
     e.stopPropagation();
     if (el.dataset.hact === 'open') return setProject(el.dataset.key);
     const r = state.hall.rooms.find(x => x.key === el.dataset.key);
     openRoomModal(r);
   });
   $('#hallNewRoom').onclick = () => openRoomModal(null);
+  if (vt) vt.querySelectorAll('button[data-hview]').forEach(b => b.onclick = () => {
+    const v = b.dataset.hview === 'list' ? 'list' : 'cards';
+    if (state.hallView === v) return;
+    state.hallView = v;
+    try { localStorage.setItem('colon.hallView', v); } catch(_) {}
+    renderHall();
+  });
 }
 
 function renderRoomHeader(){
@@ -2400,10 +2467,10 @@ function openRoomModal(room){
   openModal(`<div class="mh"><h3>${edit ? '房间设置' : '新建房间'}</h3><button class="mx" onclick="closeModal()">×</button></div>
     <div class="mb">
       <div class="field"><label>房间名称 *</label>
-        <input type="text" id="rmName" maxlength="40" placeholder="例如：签到会 / 银海星遥官网" value="${edit ? esc(room.name) : ''}">
+        <input type="text" id="rmName" maxlength="40" placeholder="例如：新媒体自动发布项目" value="${edit ? esc(room.name) : ''}">
       </div>
       <div class="field"><label>Key（英文/拼音/中文，留空自动生成）</label>
-        <input type="text" id="rmKey" maxlength="32" placeholder="例如：qdh、stellar（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
+        <input type="text" id="rmKey" maxlength="32" placeholder="例如：media-publish（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
         <div class="fh">Key 是房间的唯一标识，用在命令里：<span class="kbd">./bin/colon --as @你的名字 --project key send …</span>；之后可以来这里改。</div>
       </div>
       <div class="field"><label>项目目录（可选）</label>

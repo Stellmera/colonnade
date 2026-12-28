@@ -513,7 +513,7 @@ def slugify(text):
     if not s:
         raise RuleError("bad_project", "项目 key 不能为空")
     if not re.match(r"^[a-z0-9\u4e00-\u9fa5][a-z0-9\u4e00-\u9fa5\-]{0,31}$", s):
-        raise RuleError("bad_project", "项目 key 只能用字母/数字/中文/连字符，最长 32 位", "例：qdh、stellar、xm-sleep")
+        raise RuleError("bad_project", "项目 key 只能用字母/数字/中文/连字符，最长 32 位", "例：media-publish、ops-hub、xm-sleep")
     return s
 
 
