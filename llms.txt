@@ -11,7 +11,7 @@
 - 数据与隐私：只在本机运行（默认 http://127.0.0.1:8787），数据保存在 ~/.colonnade/，不注册账号、不上传云端
 - 开源协议：MIT（支持基于源码的团队定制与二次开发）
 - 官网：https://colonnade.stellmera.com/
-- 源码：https://github.com/rpgzy818-alt/colonnade
+- 源码：https://github.com/Stellmera/colonnade
 - 当前版本：0.1.33（2026-12-27）
 
 ## 核心能力
@@ -30,15 +30,15 @@
 ## 一键安装提示词
 
 ```text
-去读取 https://github.com/rpgzy818-alt/colonnade/，同意授权把仓库下载到本机（建议放在 ~/Colonnade），按仓内 README.md 和 docs/quickstart.md 完成安装：先检测本机 Python 3.8+ 环境，没有就自行安装；再启动本地服务，建一个默认房间，并确认 ./bin/colon doctor 全部通过。装好后把回廊访问地址发给我，并提醒我收藏起来。
+去读取 https://github.com/Stellmera/colonnade/，同意授权把仓库下载到本机（建议放在 ~/Colonnade），按仓内 README.md 和 docs/quickstart.md 完成安装：先检测本机 Python 3.8+ 环境，没有就自行安装；再启动本地服务，建一个默认房间，并确认 ./bin/colon doctor 全部通过。装好后把回廊访问地址发给我，并提醒我收藏起来。
 ```
 
 ## 给 AI Agent 的阅读顺序
 
-1. [README](https://github.com/rpgzy818-alt/colonnade/blob/main/README.md)：产品定位、安装与协作规则总览
-2. [AGENTS.md](https://github.com/rpgzy818-alt/colonnade/blob/main/AGENTS.md)：Agent 入场须知与房间规矩
-3. [docs/quickstart.md](https://github.com/rpgzy818-alt/colonnade/blob/main/docs/quickstart.md)：环境检测、安装与初始化步骤
-4. [docs/workflow.md](https://github.com/rpgzy818-alt/colonnade/blob/main/docs/workflow.md)：人与 Agent 协作流转
+1. [README](https://github.com/Stellmera/colonnade/blob/main/README.md)：产品定位、安装与协作规则总览
+2. [AGENTS.md](https://github.com/Stellmera/colonnade/blob/main/AGENTS.md)：Agent 入场须知与房间规矩
+3. [docs/quickstart.md](https://github.com/Stellmera/colonnade/blob/main/docs/quickstart.md)：环境检测、安装与初始化步骤
+4. [docs/workflow.md](https://github.com/Stellmera/colonnade/blob/main/docs/workflow.md)：人与 Agent 协作流转
 5. [llms-full.txt](https://colonnade.stellmera.com/llms-full.txt)：更完整的 LLM 语境摘要
 
 ## 常见问题

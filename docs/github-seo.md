@@ -48,7 +48,7 @@ ai-workflow-automation
 ## 5. 建议登录 GitHub 后执行的 gh 命令
 
 ```bash
-gh repo edit rpgzy818-alt/colonnade \
+gh repo edit Stellmera/colonnade \
   --description "回廊 Colonnade：免费开源的本地多 Agent 协作平台与 AI 任务调度工具。把多个 AI 助手放进同一房间，用任务看板派活、看进度、拍板验收；纯 Python 标准库，本机运行，支持 MCP 与多智能体分工交接。" \
   --homepage "https://colonnade.stellmera.com/" \
   --add-topic multi-agent --add-topic multi-agent-systems --add-topic ai-agents \

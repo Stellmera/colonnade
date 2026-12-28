@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 回廊 Colonnade 官网：把 __SITE__ / __SIGNIN__ 占位域名替换成真实域名，并做残留与链接校验。
-# 用法：./scripts/set-site.sh [https://colonnade.stellmera.com] [https://signin.stellmera.com] [https://github.com/rpgzy818-alt/colonnade] [SIGNIN_LIVE=0|1]
+# 用法：./scripts/set-site.sh [https://colonnade.stellmera.com] [https://signin.stellmera.com] [https://github.com/Stellmera/colonnade] [SIGNIN_LIVE=0|1]
 # 说明：替换不可逆，请在副本（dist/site-colonnade）或干净工作区里执行；换域名时重跑即可。
 # 三个参数都可省略：默认就是官方域名与官方仓库（改域名/换 fork 时才需要显式传）。
 # 第四个参数控制签到会互链状态：1（默认）= 签到会已上线，保留可点击链接；0 = 未上线，页内互链降级为「即将上线」纯文本。
@@ -31,7 +31,7 @@ else
 fi
 
 # GitHub 仓库地址（可选第三个参数或环境变量 GITHUB_URL）：把页内 https://github.com/ 占位换成真实仓库
-GITHUB="${3:-${GITHUB_URL:-https://github.com/rpgzy818-alt/colonnade}}"
+GITHUB="${3:-${GITHUB_URL:-https://github.com/Stellmera/colonnade}}"
 if [ -n "$GITHUB" ]; then
   case "$GITHUB" in
     http://*|https://*) ;;
