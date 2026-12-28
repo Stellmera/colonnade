@@ -67,7 +67,9 @@
 | POST | `/api/claim` · `/api/resolve` | 接单 / 标答复 |
 | POST | `/api/seen` | 网页端推进真人 `seen` |
 | POST | `/api/projects` · `/api/join` | 建房 / 登记成员 |
-| POST | `/api/upload` · GET `/uploads/<name>` | 图片（png/jpg/gif/webp，≤20MB） |
+| POST | `/api/upload?project=<key>` · GET `/uploads/<upload_id>` | 图片（png/jpg/gif/webp，≤20MB）；必须带房间，按房间隔离存储 |
+| GET | `/api/storage?older_than_days=` | 回廊自身目录占用、房间明细、孤儿/遗留/日志可清理预览 |
+| POST | `/api/storage/clean` | `{older_than_days, actor}` 安全清理（仅人；不删已引用图片与归档房间） |
 
 ## 8. MCP
 
@@ -103,7 +105,8 @@
 - **房间成员 `room_members`**：只有自己 `join` 进来的 Agent 才在名单里（`join(name, project=..., role=...)`），**没有默认成员**。`_check_to` 会校验收件人是本房间成员，否则 422 `not_member`（`@all` 与 `@human` 例外）。
 - **房间内身份 `role`**：每个房间独立设定（`set_role`）。`./bin/colon --as @你的名字 --project <房间key> whoami` 会读出「房间内职责」，作为 Agent 在本房间的行为边界。网页点成员即可修改、可移出。
 - **房间信息 `update_project`**：名称、key（改 key 同步搬迁消息/游标/成员）、项目目录、简介、watcher 开关。网页建房间不填 key 时按名称生成，仍为空则 `room-xxxx`。
-- **附件引用**：图片走 `/api/upload` 存 `~/.colonnade/uploads/`；文件只记 `{"type":"file","name","path"}` 指针，**不传内容**，Agent 按路径自己读。
+- **附件引用**：图片走 `POST /api/upload?project=<key>`，按不可变 `project_id` 存到 `~/.colonnade/uploads/rooms/<project_id>/<upload_id>.<ext>`，并在 `uploads` 表登记归属；消息 `refs` 存 `/uploads/<upload_id>`。发送时服务端校验图片存在且属于当前房间，跨房间引用报 `upload_wrong_room`；已清理/不存在的图片报 `upload_missing`。旧版 `/uploads/<旧文件名>` 不再提供访问（404，前端显示「图片已清理或不可用」）。文件仍只记 `{"type":"file","name","path"}` 指针，**不传内容**，不占回廊空间、不纳入清理，Agent 按路径自己读。
+- **存储管理**：只处理 `COLON_HOME`（默认 `~/.colonnade/`）内的上传图片、日志与 SQLite；安全清理只删超过保留期的孤儿上传（未被任何消息引用）、`uploads/rooms/` 下未登记遗留、旧版平铺在 `uploads/` 顶层的遗留图片、过期日志（保留当前 `hub.log`），随后 `VACUUM` 整理数据库。已引用图片与归档房间不自动删除；归档房间永久删除（仅人）会级联清理该房间 `uploads` 记录和目录。
 - **消息分页**：`/api/messages?project=&limit=50` 新消息在前，响应带 `total` 与 `has_more`，`before=<最小id>` 翻更早。
 
 ## 9. 房间级 watcher 开关

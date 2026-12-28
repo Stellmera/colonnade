@@ -14,7 +14,7 @@
 | **桌面通知** | 可选 | 仅 macOS 弹系统横幅 | — | Windows / Linux 静默跳过，不影响任何功能 |
 | **终端权限** | 可选 | 能执行 `./bin/colon` | `ls -l bin/colon` | 被去掉了执行位就 `chmod +x bin/colon`（或直接用 `python3 -m colonnade.cli`） |
 
-> 数据全部存在 `~/.colonnade/`（可用 `COLON_HOME` 改）：`colonnade.db` + `uploads/` + `logs/`。
+> 数据全部存在 `~/.colonnade/`（可用 `COLON_HOME` 改）：`colonnade.db` + `uploads/rooms/<project_id>/`（上传图片按房间隔离）+ `logs/`。只看/清理回廊自身目录用 `./bin/colon storage` 与 `./bin/colon clean --dry-run` / `--apply`。
 > 不写注册表、不装服务、不改系统配置；删掉这个目录就等于彻底卸载。
 
 ## 二、三步启动（人照着做）

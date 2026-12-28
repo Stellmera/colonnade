@@ -372,6 +372,7 @@
   .msgs .m:last-child{border-bottom:0}
   .msgs .m .body-wrap{flex:1;min-width:0}
   .att-img{max-width:150px;max-height:130px;border-radius:8px;margin:5px 6px 0 0;cursor:zoom-in;border:1px solid var(--line)}
+  .att-img-missing{display:inline-flex;align-items:center;max-width:190px;margin:5px 6px 0 0;padding:7px 10px;border:1px dashed var(--line-strong);border-radius:8px;background:var(--surface);color:var(--muted);font-size:11.5px;line-height:1.4}
   .att-file{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:5px 6px 0 0;color:var(--ink-2);word-break:break-all}
   .more-row{text-align:center;padding:10px 0 4px;font-size:12px;color:var(--faint)}
   .more-row button{margin-top:2px}
@@ -472,6 +473,31 @@
   .set-short{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .set-short .fh{margin:0}
   .set-hint{font-size:11px;color:var(--faint);margin:-8px 0 12px 24px;line-height:1.5}
+  /* 存储管理 */
+  .st-scope{font-size:12px;line-height:1.75;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+  .st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  @media(max-width:760px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .st-card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--surface)}
+  .st-card .k{font-size:11px;color:var(--faint);margin-bottom:5px}
+  .st-card .v{font-size:17px;font-weight:600;color:var(--ink);line-height:1.25}
+  .st-card .s{font-size:11px;color:var(--muted);margin-top:4px}
+  .st-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line);color:var(--ink-2)}
+  .st-line:last-child{border-bottom:0}
+  .st-line .muted{color:var(--faint);font-size:11.5px}
+  .st-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .st-form input[type=number]{width:76px;height:34px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12.5px}
+  .st-form select{height:34px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12.5px}
+  .st-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:3px}
+  .st-table th{text-align:left;color:var(--faint);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .st-table td{padding:7px 6px;border-bottom:1px dashed var(--line);vertical-align:middle}
+  .st-table tr:last-child td{border-bottom:0}
+  .st-table .num{font-family:var(--mono);font-size:11px;white-space:nowrap}
+  .st-table .tag-arch{display:inline-block;font-size:10.5px;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:1px 6px;margin-left:4px}
+  .st-table .tag-live{display:inline-block;font-size:10.5px;color:var(--accent-2);background:var(--accent-soft);border-radius:5px;padding:1px 6px;margin-left:4px}
+  .st-clean-list{font-size:12px;color:var(--ink-2);line-height:1.8}
+  .st-clean-list b{font-family:var(--mono);font-size:11.5px}
+  .st-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .st-note{font-size:11px;color:var(--faint);line-height:1.65}
 
   #lightbox{position:fixed;inset:0;background:rgba(10,31,27,.86);display:none;align-items:center;justify-content:center;z-index:50}
   #lbImg{width:82vw;height:82vh;background-size:contain;background-repeat:no-repeat;background-position:center}
@@ -1113,11 +1139,20 @@ async function moveTaskRank(srcThread, tgtThread, after){
   await saveTaskMeta(moved, {rank: newRank});
 }
 
+function imgMissing(el){
+  if (!el || el.dataset.missing) return;
+  el.dataset.missing = '1';
+  const ph = document.createElement('span');
+  ph.className = 'att-img-missing';
+  ph.textContent = '图片已清理或不可用';
+  ph.title = '旧版本上传的图片已按新存储机制清理，或图片不存在';
+  if (el.parentNode) el.parentNode.replaceChild(ph, el);
+}
 function refsHtml(refs){
   return (refs || []).map(r => {
     if (typeof r === 'string') {
-      if (/^data:image\//i.test(r) || /\.(png|jpe?g|gif|webp|svg)([?#].*)?$/i.test(r))
-        return `<img class="att-img" src="${esc(r)}" onclick="showImg('${esc(r)}')">`;
+      if (/^data:image\//i.test(r) || /^\/uploads\//i.test(r) || /\.(png|jpe?g|gif|webp|svg)([?#].*)?$/i.test(r))
+        return `<img class="att-img" src="${esc(r)}" onerror="imgMissing(this)" onclick="showImg('${esc(r)}')">`;
       return `<span class="att-file" title="${esc(r)}">📎 ${esc(r)}</span>`;
     }
     if (r && r.type === 'file') return `<span class="att-file" title="${esc(r.path || '')}">📎 ${esc(r.name || r.path)} <span style="color:var(--faint)">${esc(r.path && r.path !== r.name ? '· ' + r.path : '只记路径')}</span></span>`;
@@ -1399,10 +1434,12 @@ function renderPrefs(){
 }
 async function uploadImage(file){
   try {
+    const proj = state.project;
+    if (!proj) { toast('先选择房间再上传图片'); return; }
     const buf = await file.arrayBuffer();
-    const r = await fetch('/api/upload', {method:'POST', headers:{'Content-Type':'application/octet-stream','X-Colonnade':'1'}, body: buf});
+    const r = await fetch('/api/upload?project=' + encodeURIComponent(proj), {method:'POST', headers:{'Content-Type':'application/octet-stream','X-Colonnade':'1'}, body: buf});
     const d = await r.json();
-    if (d.error) { toast(d.error); return; }
+    if (d.error) { toast(d.error + (d.hint ? '（' + d.hint + '）' : '')); return; }
     state.refs.push({kind:'img', url:d.url}); renderPrefs();
   } catch(e){ toast('图片上传失败'); }
 }
@@ -1421,10 +1458,12 @@ function renderTaskPrefs(thread){
 }
 async function uploadTaskImage(thread, file){
   try {
+    const proj = state.project;
+    if (!proj) { toast('先选择房间再上传图片'); return; }
     const buf = await file.arrayBuffer();
-    const r = await fetch('/api/upload', {method:'POST', headers:{'Content-Type':'application/octet-stream','X-Colonnade':'1'}, body: buf});
+    const r = await fetch('/api/upload?project=' + encodeURIComponent(proj), {method:'POST', headers:{'Content-Type':'application/octet-stream','X-Colonnade':'1'}, body: buf});
     const d = await r.json();
-    if (d.error) { toast(d.error); return; }
+    if (d.error) { toast(d.error + (d.hint ? '（' + d.hint + '）' : '')); return; }
     taskRefsOf(thread).push({kind:'img', url:d.url}); renderTaskPrefs(thread);
   } catch(e){ toast('图片上传失败'); }
 }
@@ -1513,7 +1552,7 @@ async function restoreRoom(){
 function openDeleteRoomModal(room){
   openModal(`<div class="mh"><h3>永久删除「${esc(room.name)}」？</h3><button class="mx" onclick="closeModal()">×</button></div>
     <div class="mb"><div class="fh" style="line-height:1.8;color:var(--danger)">
-      <b>此操作不可逆！</b>将永久删除该房间的全部消息、任务、成员关系和进度记录，无法恢复。建议先导出记录留存。<br>
+      <b>此操作不可逆！</b>将永久删除该房间的全部消息、任务、成员关系、上传图片和进度记录，无法恢复。建议先导出文字记录留存（导出不含图片与附件）。<br>
       <button type="button" class="btn ghost" id="delExport" style="margin-top:8px">先导出记录</button></div>
       <div class="field" style="margin-top:12px"><label>请输入房间 key 「<span class="kbd">${esc(room.key)}</span>」确认</label>
         <input type="text" id="delKey" autocomplete="off" placeholder="${esc(room.key)}"></div></div>
@@ -1575,6 +1614,11 @@ function openSettingsModal(){
       <div class="field"><label>字号</label>
         <div class="sort-seg set-sort" id="setFontSeg" role="group" aria-label="字号">${segBtns(FONT_UI, curFont, 'data-sfont')}</div>
       </div>
+      <div class="set-sec">存储</div>
+      <div class="field"><div class="set-short">
+        <button type="button" class="btn ghost" id="setStorage">打开存储管理</button>
+        <span class="fh">查看回廊自身目录占用、房间明细、清理孤儿图片与旧日志，设置定期清理。</span>
+      </div></div>
       <div class="set-sec">桌面快捷方式</div>
       <div class="field"><div class="set-short">
         <button type="button" class="btn ghost" id="setShortcut">把回廊存到桌面</button>
@@ -1630,6 +1674,7 @@ function openSettingsModal(){
   const hi = $('#setHumanName');
   hi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
   hi.focus(); hi.select();
+  $('#setStorage').onclick = () => { closeModal(); openStorageModal(); };
   $('#setShortcut').onclick = async () => {
     const btn = $('#setShortcut'), msg = $('#setShortcutMsg');
     btn.disabled = true; msg.textContent = '正在生成…';
@@ -1644,6 +1689,147 @@ function openSettingsModal(){
     } catch(_) { msg.textContent = '生成失败：连不上回廊服务'; }
     btn.disabled = false;
   };
+}
+
+function fmtBytes(n){
+  n = Number(n || 0);
+  if (n < 1024) return Math.round(n) + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+  return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+}
+async function openStorageModal(days){
+  const initialDays = Number(days || (state.settings && state.settings.storage_retention_days) || 7);
+  openModal(`<div class="mh"><h3>存储管理</h3><button class="mx" onclick="closeModal()" aria-label="关闭">×</button></div>
+    <div class="mb" id="stBody"><div class="fh">正在统计回廊目录占用…</div></div>
+    <div class="mf"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`, 'modal-wide');
+  await loadStorageModal(initialDays);
+}
+async function loadStorageModal(days){
+  const body = $('#stBody'); if (!body) return;
+  let r;
+  try { r = await api('/api/storage?older_than_days=' + encodeURIComponent(days)); }
+  catch(_) { body.innerHTML = '<div class="fh">统计失败：连不上回廊服务，确认回廊还在运行再试。</div>'; return; }
+  if (r.error) { body.innerHTML = `<div class="fh">统计失败：${esc(r.error)}</div>`; return; }
+  renderStorageModal(r);
+}
+function renderStorageModal(r){
+  const body = $('#stBody'); if (!body) return;
+  const c = r.categories || {};
+  const st = r.settings || {};
+  const days = r.older_than_days || st.retention_days || 7;
+  const intervalLabel = {daily:'每天', weekly:'每周', monthly:'每月'}[st.interval] || '每天';
+  const rooms = r.rooms || [];
+  const roomRows = rooms.map(room => {
+    const arch = room.archived;
+    const flags = `${arch ? '<span class="tag-arch">已归档</span>' : '<span class="tag-live">活跃</span>'}${room.orphan_uploads ? `<span class="tag-arch" title="未引用且超过保留期的孤儿上传">孤儿 ${room.orphan_uploads}</span>` : ''}`;
+    const action = arch ? `<button class="btn ghost" type="button" data-st-delroom="${esc(room.key)}" data-st-delname="${esc(room.name)}" style="height:28px;padding:0 9px;font-size:11.5px;color:var(--danger)">永久删除房间…</button>` : '<span class="muted" style="color:var(--faint);font-size:11.5px">—</span>';
+    return `<tr>
+      <td><b>${esc(room.name)}</b> <span class="muted" style="color:var(--faint);font-family:var(--mono);font-size:10.5px">${esc(room.key)}</span>${flags}</td>
+      <td class="num">${room.messages}</td>
+      <td class="num">${room.closed_tasks}/${room.tasks}</td>
+      <td class="num">${room.uploads}</td>
+      <td class="num">${fmtBytes(room.upload_bytes)}</td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="st-note">还没有房间数据</td></tr>';
+  const items = (r.orphans && r.orphans.items) || [];
+  const orphanRows = items.slice(0, 8).map(o => {
+    const label = o.kind === 'row' ? (o.id || '未知') : (o.name || '未登记文件');
+    const status = o.kind === 'row' ? (o.status === 'draft' ? '草稿未发送' : '未引用') : '未登记文件';
+    const age = o.created ? esc(String(o.created).slice(0,16)) : (o.exists === false ? '文件缺失' : '');
+    return `<div class="st-line"><span><b>${esc(label)}</b> <span class="muted">· ${esc(status)} ${age ? '· ' + age : ''}</span></span><span class="num">${fmtBytes(o.size)}</span></div>`;
+  }).join('');
+  body.innerHTML = `
+    <div class="st-scope">只统计和清理回廊自身目录 <b>${esc(r.home)}</b>：上传图片、日志与数据库。项目目录、外部文件路径（只记路径的附件）和 Agent 工作目录不动；已引用图片、活跃房间与归档房间都<b>不会</b>被自动清理。</div>
+    <div class="st-cards">
+      <div class="st-card"><div class="k">总占用</div><div class="v">${fmtBytes(r.total_bytes)}</div><div class="s">回廊目录合计</div></div>
+      <div class="st-card"><div class="k">上传图片</div><div class="v">${fmtBytes(c.uploads)}</div><div class="s">${r.uploads.files} 个文件 / 登记 ${r.uploads.registered} 张</div></div>
+      <div class="st-card"><div class="k">数据库</div><div class="v">${fmtBytes(c.db)}</div><div class="s">SQLite（含 WAL）</div></div>
+      <div class="st-card"><div class="k">可安全清理</div><div class="v">${fmtBytes(r.cleanable_bytes)}</div><div class="s">${r.cleanable_count} 项 · 保留最近 ${days} 天</div></div>
+    </div>
+    <div class="st-line"><span>数据库 <span class="muted">SQLite 消息/任务/上传索引；清理后自动整理</span></span><span class="num">${fmtBytes(c.db)}</span></div>
+    <div class="st-line"><span>日志 <span class="muted">当前 hub.log 不删；过期轮转/旧日志可清理</span></span><span class="num">${fmtBytes(c.logs)}</span></div>
+    <div class="st-line"><span>交接产物 <span class="muted">handoffs/ 保存的接棒单，仅统计不清理</span></span><span class="num">${fmtBytes(c.handoffs)}</span></div>
+    <div class="st-line"><span>其他 <span class="muted">身份、端口、配置等</span></span><span class="num">${fmtBytes(c.other)}</span></div>
+
+    <div class="set-sec">自动清理</div>
+    <div class="st-form">
+      <label style="display:inline-flex;align-items:center;gap:7px;margin:0;font-size:12.5px;color:var(--ink-2);font-weight:500"><input type="checkbox" id="stAuto" ${st.auto_clean ? 'checked' : ''}>开启定期清理</label>
+      <span style="font-size:12px;color:var(--muted)">周期</span>
+      <select id="stInterval" aria-label="自动清理周期">
+        <option value="daily" ${st.interval === 'daily' ? 'selected' : ''}>每天</option>
+        <option value="weekly" ${st.interval === 'weekly' ? 'selected' : ''}>每周</option>
+        <option value="monthly" ${st.interval === 'monthly' ? 'selected' : ''}>每月</option>
+      </select>
+      <span style="font-size:12px;color:var(--muted)">保留最近</span>
+      <input type="number" id="stDays" min="1" max="365" value="${days}" aria-label="保留天数">
+      <span style="font-size:12px;color:var(--muted)">天</span>
+      <button type="button" class="btn ghost" id="stReload" style="height:32px;padding:0 10px;font-size:12px">重新统计</button>
+    </div>
+    <div class="st-note" style="margin-bottom:8px">自动清理只处理超过保留期的孤儿上传、旧版遗留文件和旧日志；上次清理：${esc(st.last_clean || '从未')}。当前为${st.auto_clean ? '开启' : '关闭'}（每${intervalLabel}检查，回廊启动时补跑）。</div>
+    <div class="st-actions" style="margin-top:0;margin-bottom:10px">
+      <button type="button" class="btn ghost" id="stSave" style="height:34px;padding:0 12px;font-size:12.5px">保存自动清理设置</button>
+    </div>
+
+    <div class="set-sec">清理预览（保留最近 ${days} 天）</div>
+    <div class="st-clean-list">
+      <div class="st-line"><span>孤儿上传（未被任何消息引用的草稿/失效图片）</span><span class="num"><b>${r.orphans.cleanable_count}</b> 项 / ${fmtBytes(r.orphans.cleanable_bytes)}</span></div>
+      <div class="st-line"><span>旧版遗留图片（新机制不再使用）</span><span class="num"><b>${r.legacy.cleanable_count}</b> 项 / ${fmtBytes(r.legacy.cleanable_bytes)}</span></div>
+      <div class="st-line"><span>过期日志（保留当前 hub.log）</span><span class="num"><b>${r.logs.cleanable_count}</b> 项 / ${fmtBytes(r.logs.cleanable_bytes)}</span></div>
+      ${orphanRows ? `<div style="margin-top:6px"><div class="st-note" style="margin-bottom:3px">孤儿上传预览（最多显示 8 项）：</div>${orphanRows}</div>` : ''}
+    </div>
+    <div class="st-actions">
+      <button type="button" class="btn danger" id="stClean" style="height:34px;padding:0 12px;font-size:12.5px">清理可清理项（${r.cleanable_count} 项 / ${fmtBytes(r.cleanable_bytes)}）</button>
+      <span class="st-note">清理不可恢复；已引用图片和归档房间不会动。</span>
+    </div>
+
+    <div class="set-sec">房间明细</div>
+    <div class="st-note" style="margin-bottom:4px">任务列为「已结项/总数」；归档房间要清空消息和图片，只能走「永久删除房间」并输入房间 key 确认。</div>
+    <div style="overflow-x:auto"><table class="st-table">
+      <thead><tr><th>房间</th><th>消息</th><th>任务（已结项/总）</th><th>图片</th><th>图片占用</th><th>操作</th></tr></thead>
+      <tbody>${roomRows}</tbody>
+    </table></div>
+  `;
+  const t = setTimeout(() => {
+    const reload = $('#stReload');
+    if (reload) reload.onclick = () => {
+      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
+      loadStorageModal(n);
+    };
+    const save = $('#stSave');
+    if (save) save.onclick = async () => {
+      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
+      save.disabled = true;
+      const res = await post('/api/settings', {storage_auto_clean: $('#stAuto').checked, storage_retention_days: n, storage_clean_interval: $('#stInterval').value});
+      save.disabled = false;
+      if (res.error) return toast('保存失败：' + res.error);
+      state.settings = Object.assign({}, state.settings, res);
+      toast('自动清理设置已保存');
+      await loadStorageModal(n);
+    };
+    const clean = $('#stClean');
+    if (clean) clean.onclick = async () => {
+      if (clean.dataset.armed !== '1') {
+        clean.dataset.armed = '1';
+        clean.textContent = '再点一次确认清理（不可恢复）';
+        setTimeout(() => { if (clean && clean.dataset.armed === '1') { clean.dataset.armed = ''; clean.textContent = `清理可清理项（${r.cleanable_count} 项 / ${fmtBytes(r.cleanable_bytes)}）`; } }, 4000);
+        return;
+      }
+      clean.disabled = true;
+      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
+      const res = await post('/api/storage/clean', {older_than_days: n});
+      if (res.error) { clean.disabled = false; return toast('清理失败：' + res.error + (res.hint ? '（' + res.hint + '）' : '')); }
+      toast('已清理，释放 ' + fmtBytes(res.freed_bytes));
+      await loadStorageModal(n);
+      loadAll(true);
+    };
+    body.querySelectorAll('[data-st-delroom]').forEach(btn => btn.onclick = () => {
+      const key = btn.getAttribute('data-st-delroom'), name = btn.getAttribute('data-st-delname');
+      closeModal();
+      openDeleteRoomModal({key, name});
+    });
+  }, 0);
 }
 
 function openRoomModal(room){

@@ -9,9 +9,12 @@
 4. 规矩写进代码：长度上限、指针校验、线程必填、ack 必须带凭据（--proof）。
 """
 
+import hashlib
 import json
 import os
 import re
+import secrets
+import shutil
 import sqlite3
 import time
 from datetime import datetime
@@ -202,6 +205,20 @@ CREATE TABLE IF NOT EXISTS task_meta_audit (
   actor      TEXT
 );
 
+-- 上传图片：唯一真上传内容；按房间隔离存放，messages.refs 用 /uploads/<id> 引用。
+CREATE TABLE IF NOT EXISTS uploads (
+  id         TEXT PRIMARY KEY,
+  project_id INTEGER NOT NULL,
+  ext        TEXT NOT NULL,
+  mime       TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  sha256     TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'draft',
+  created    TEXT NOT NULL,
+  attached   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_uploads_proj ON uploads(project_id);
+
 -- 全局设置（不分房间）：人的称呼 human_name、看板默认排序 sort_default、桌面通知 notify
 CREATE TABLE IF NOT EXISTS settings (
   key     TEXT PRIMARY KEY,
@@ -249,12 +266,15 @@ HUMAN_NAME_MAX = 20
 SORT_MODES = ("latest", "priority", "manual")
 NOTIFY_MODES = ("all", "mention", "off")
 THEMES = ("light", "dark")
+STORAGE_INTERVALS = ("daily", "weekly", "monthly")
 FONT_SIZES = ("s", "m", "l")
 DEFAULT_SETTINGS = {
     "human_name": DEFAULT_HUMAN_NAME, "sort_default": "latest",
     "auto_expand": "1",
     "notify_mode": "all", "quiet_start": "", "quiet_end": "",
     "theme": "light", "font_size": "m",
+    "storage_auto_clean": "0", "storage_retention_days": "7",
+    "storage_clean_interval": "daily", "storage_last_clean": "",
 }
 HHMM_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -343,11 +363,23 @@ def get_settings():
         qs, qe = "", ""   # 静音时段要两个时间都填才生效
     theme = rows.get("theme") if rows.get("theme") in THEMES else "light"
     fsize = rows.get("font_size") if rows.get("font_size") in FONT_SIZES else "m"
+    try:
+        ret_days = int(rows.get("storage_retention_days") or 7)
+    except (TypeError, ValueError):
+        ret_days = 7
+    ret_days = max(1, min(365, ret_days))
+    interval = rows.get("storage_clean_interval")
+    if interval not in STORAGE_INTERVALS:
+        interval = "daily"
     return {"human_name": hnm, "sort_default": sort,
             "auto_expand": (rows.get("auto_expand", "1") != "0"),
             "notify_mode": nmode, "notify": nmode != "off",
             "quiet_start": qs, "quiet_end": qe,
             "theme": theme, "font_size": fsize,
+            "storage_auto_clean": _truthy(rows.get("storage_auto_clean", "0")),
+            "storage_retention_days": ret_days,
+            "storage_clean_interval": interval,
+            "storage_last_clean": rows.get("storage_last_clean") or "",
             "version": __version__, "home": str(HOME)}
 
 
@@ -397,6 +429,21 @@ def update_settings(payload):
         if v not in FONT_SIZES:
             raise RuleError("bad_font", "字号只能是 s / m / l")
         updates["font_size"] = v
+    if "storage_auto_clean" in payload and payload["storage_auto_clean"] is not None:
+        updates["storage_auto_clean"] = "1" if _truthy(payload["storage_auto_clean"]) else "0"
+    if "storage_retention_days" in payload and payload["storage_retention_days"] is not None:
+        try:
+            days = int(str(payload["storage_retention_days"]).strip())
+        except (TypeError, ValueError):
+            raise RuleError("bad_storage_retention", "自动清理保留天数要填 1–365 的整数")
+        if days < 1 or days > 365:
+            raise RuleError("bad_storage_retention", "自动清理保留天数要在 1–365 天之间")
+        updates["storage_retention_days"] = str(days)
+    if "storage_clean_interval" in payload and payload["storage_clean_interval"] is not None:
+        v = str(payload["storage_clean_interval"]).strip()
+        if v not in STORAGE_INTERVALS:
+            raise RuleError("bad_storage_interval", "自动清理周期只能是 daily / weekly / monthly")
+        updates["storage_clean_interval"] = v
     if updates:
         conn = connect()
         try:
@@ -496,14 +543,160 @@ def _active_or_raise(conn, pid):
                         "由房主在回廊恢复房间后再继续；历史内容可在归档区只读查看/导出")
 
 
-def _require_human(actor, action="归档 / 恢复 / 永久删除"):
+def _require_human(actor, action="归档 / 恢复 / 永久删除", noun="房间"):
     """房间级管理动作只给人：@human 或全局称呼；Agent 一律拒绝。"""
     who = (actor or RESERVED_HUMAN).strip().casefold()
     hnm = human_name().casefold()
     if who not in (RESERVED_HUMAN.casefold(), hnm, "@" + hnm):
-        raise RuleError("human_only", "只有人（@human）能%s房间" % action,
+        raise RuleError("human_only", "只有人（@human）能%s%s" % (action, noun),
                         "请由人在回廊网页操作；Agent 请改为发消息通知人")
     return actor or RESERVED_HUMAN
+
+
+# ---------------------------------------------------------------- 上传图片（按房间隔离存储）
+# v0.1.36 断代机制：上传必须先归属到具体房间；物理目录按不可变 project_id 隔离，
+# 数据库 uploads 表是唯一索引；消息 refs 只存 /uploads/<upload_id>，跨房间引用直接拒绝。
+
+UPLOAD_ID_RE = re.compile(r"^[0-9a-f]{16}$")
+UPLOAD_MAX_BYTES = 20 * 1024 * 1024
+
+
+def upload_root():
+    return HOME / "uploads"
+
+
+def upload_rooms_root():
+    return upload_root() / "rooms"
+
+
+def upload_room_dir(project_id):
+    return upload_rooms_root() / str(int(project_id))
+
+
+def upload_file_path(upload_id, project_id, ext):
+    return upload_room_dir(project_id) / ("%s.%s" % (upload_id, ext))
+
+
+def _detect_image(raw):
+    """只接受真实图片魔数，返回 (ext, mime)；不信任文件名/Content-Type。"""
+    if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png", "image/png"
+    if raw.startswith(b"\xff\xd8\xff"):
+        return "jpg", "image/jpeg"
+    if raw.startswith(b"GIF87a") or raw.startswith(b"GIF89a"):
+        return "gif", "image/gif"
+    if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "webp", "image/webp"
+    return None
+
+
+def create_upload(project, raw):
+    """把一张图片登记到指定房间并落盘；返回 upload_id 与 /uploads/<id> 引用串。"""
+    if not isinstance(raw, (bytes, bytearray)) or not raw:
+        raise RuleError("empty_upload", "上传内容为空")
+    raw = bytes(raw)
+    if len(raw) > UPLOAD_MAX_BYTES:
+        raise RuleError("too_large", "图片超过 20MB 上限")
+    detected = _detect_image(raw)
+    if not detected:
+        raise RuleError("bad_image", "只支持 PNG / JPG / GIF / WEBP 图片（按真实文件内容识别）")
+    ext, mime = detected
+    conn = connect()
+    try:
+        pid = _pid(conn, project)
+        _active_or_raise(conn, pid)
+        uid = secrets.token_hex(8)
+        while conn.execute("SELECT 1 FROM uploads WHERE id=?", (uid,)).fetchone():
+            uid = secrets.token_hex(8)
+        d = upload_room_dir(pid)
+        d.mkdir(parents=True, exist_ok=True)
+        final = upload_file_path(uid, pid, ext)
+        tmp = d / (".upload-%s.tmp" % uid)
+        try:
+            tmp.write_bytes(raw)
+            os.replace(str(tmp), str(final))
+            now = now_str()
+            conn.execute(
+                "INSERT INTO uploads(id, project_id, ext, mime, size, sha256, status, created, attached) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
+                (uid, pid, ext, mime, len(raw), hashlib.sha256(raw).hexdigest(), "draft", now, None),
+            )
+            conn.commit()
+        except Exception:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+            try:
+                final.unlink()
+            except OSError:
+                pass
+            raise
+        return {"ok": True, "id": uid, "url": "/uploads/" + uid, "size": len(raw),
+                "mime": mime, "ext": ext, "created": now}
+    finally:
+        conn.close()
+
+
+def get_upload(upload_id):
+    """按 upload_id 查上传记录；不存在或格式不合法返回 None。"""
+    uid = (upload_id or "").strip()
+    if not UPLOAD_ID_RE.match(uid):
+        return None
+    conn = connect()
+    try:
+        row = conn.execute("SELECT * FROM uploads WHERE id=?", (uid,)).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def upload_file_for(row):
+    return upload_file_path(row["id"], row["project_id"], row["ext"])
+
+
+def _upload_ids_in_refs(refs):
+    """从消息 refs 里提取 /uploads/<id> 引用；格式不对直接报错，跨房间由调用方判断。"""
+    out = []
+    if not refs:
+        return out
+    if isinstance(refs, str):
+        try:
+            refs = json.loads(refs)
+        except Exception:
+            return out
+    if not isinstance(refs, list):
+        return out
+    for ref in refs:
+        url = None
+        if isinstance(ref, str) and ref.startswith("/uploads/"):
+            url = ref
+        elif isinstance(ref, dict) and isinstance(ref.get("url"), str) and ref["url"].startswith("/uploads/"):
+            url = ref["url"]
+        if url is None:
+            continue
+        uid = url[len("/uploads/"):].split("?", 1)[0].split("#", 1)[0].strip("/")
+        if not UPLOAD_ID_RE.match(uid):
+            raise RuleError("upload_missing", "图片已清理或不可用，请重新上传后再发送",
+                            "旧版本上传的图片已按断代机制清理；在当前房间重新选图/粘贴图片即可")
+        out.append(uid)
+    return out
+
+
+def _delete_room_uploads(conn, pid):
+    row = conn.execute("SELECT COUNT(*) AS c, COALESCE(SUM(size),0) AS b FROM uploads WHERE project_id=?", (pid,)).fetchone()
+    conn.execute("DELETE FROM uploads WHERE project_id=?", (pid,))
+    return int(row["c"] or 0), int(row["b"] or 0)
+
+
+def _remove_room_upload_dir(pid):
+    d = upload_room_dir(pid)
+    root = upload_rooms_root()
+    try:
+        if d.exists() and d.resolve().parent == root.resolve():
+            shutil.rmtree(str(d), ignore_errors=True)
+    except OSError:
+        pass
 
 
 def archive_project(key, actor=None):
@@ -560,7 +753,7 @@ def delete_project(key, confirm=False, actor=None):
             raise RuleError("not_archived", "房间「%s」还在使用中，先关闭（归档）才能永久删除" % key,
                             "先 colon project archive %s，归档区里再删" % key)
         if confirm is not True:
-            raise RuleError("need_confirm", "永久删除不可逆：会清空该房间全部消息、任务、成员与游标",
+            raise RuleError("need_confirm", "永久删除不可逆：会清空该房间全部消息、任务、成员、游标与上传图片",
                             "确认后传 confirm=true（CLI 加 --yes）")
         pid = row["id"]
         counts = {}
@@ -571,9 +764,12 @@ def delete_project(key, confirm=False, actor=None):
                 counts[tbl] = c.rowcount
             except sqlite3.OperationalError:
                 counts[tbl] = 0
+        upload_count, upload_bytes = _delete_room_uploads(conn, pid)
+        counts["uploads"] = upload_count
         conn.execute("DELETE FROM projects WHERE id=?", (pid,))
         conn.commit()
-        return {"ok": True, "key": key, "deleted": True, "counts": counts}
+        _remove_room_upload_dir(pid)
+        return {"ok": True, "key": key, "deleted": True, "counts": counts, "upload_bytes": upload_bytes}
     finally:
         conn.close()
 
@@ -1155,6 +1351,15 @@ def send(sender, to, body="", kind="say", thread=None, project="default", refs=N
             raise RuleError("not_member", "%s 还没加入房间「%s」，不能发言" % (sender, project),
                             "先加入房间：colon join %s --project %s" % (sender, project))
         to = _check_to(conn, to, pid, allow_public=True)
+        upload_ids = _upload_ids_in_refs(refs)
+        for uid in upload_ids:
+            urow = conn.execute("SELECT project_id FROM uploads WHERE id=?", (uid,)).fetchone()
+            if not urow:
+                raise RuleError("upload_missing", "图片已清理或不可用，请重新上传后再发送",
+                                "旧版本上传的图片已按断代机制清理；在当前房间重新选图/粘贴图片即可")
+            if urow["project_id"] != pid:
+                raise RuleError("upload_wrong_room", "这张图片属于别的房间，不能跨房间引用",
+                                "请在当前房间重新上传图片；回廊上传图片按房间隔离存放")
         if needs_reply is None:
             needs_reply = 1 if kind == "ask" else 0
         m = dict(meta or {})
@@ -1179,6 +1384,12 @@ def send(sender, to, body="", kind="say", thread=None, project="default", refs=N
                 "UPDATE messages SET state='answered' WHERE project_id=? AND thread=? AND needs_reply=1 AND state='open' AND to_json LIKE '%\"@human\"%' AND id != ?",
                 (pid, thread, new_id))
             resolved = cur2.rowcount
+        if upload_ids:
+            ts_up = now_str()
+            for uid in sorted(set(upload_ids)):
+                conn.execute(
+                    "UPDATE uploads SET status='attached', attached=COALESCE(attached, ?) WHERE id=? AND project_id=?",
+                    (ts_up, uid, pid))
         conn.commit()
     finally:
         conn.close()

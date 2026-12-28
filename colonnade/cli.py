@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from . import __version__, core
+from . import __version__, core, storage
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 HUB = os.environ.get("COLON_URL", "http://127.0.0.1:%s" % (os.environ.get("COLON_PORT") or core.saved_port() or "8787")).rstrip("/")
@@ -261,7 +261,13 @@ def cmd_up(args):
             pass
     if getattr(args, "no_notify", False):
         env["COLON_NOTIFY"] = "0"
-    log = open(LOG_DIR / "hub.log", "ab")
+    log_path = LOG_DIR / "hub.log"
+    try:
+        if log_path.exists() and log_path.stat().st_size > 5 * 1024 * 1024:
+            log_path.rename(LOG_DIR / ("hub.log." + time.strftime("%Y%m%d-%H%M%S")))
+    except OSError:
+        pass
+    log = open(log_path, "ab")
     proc = subprocess.Popen([sys.executable, "-c", "from colonnade import server; server.serve()"],
                             cwd=str(REPO_ROOT), env=env, stdout=log, stderr=log,
                             stdin=subprocess.DEVNULL, start_new_session=True)
@@ -656,7 +662,8 @@ def cmd_project(args):
             raise SystemExit(2)
         r = _http("POST", "/api/room/delete", {"key": args.key, "confirm": True, "actor": _task_actor(args)})
         _die_if_error(r)
-        print("已永久删除：%s" % r["key"])
+        print("已永久删除：%s（同时清理该房间图片 %s 张）" % (
+            r["key"], (r.get("counts") or {}).get("uploads", 0)))
         return
     if args.action == "export":
         if not args.key:
@@ -1244,6 +1251,98 @@ def cmd_wire(args):
                 print("   payload: " + json.dumps(w["payload"], ensure_ascii=False, separators=(",", ":")))
 
 
+def cmd_storage(args):
+    """查看回廊自身目录的存储占用、房间明细与可安全清理量。"""
+    days = getattr(args, "days", None)
+    path = "/api/storage"
+    if days is not None:
+        path += "?" + urllib.parse.urlencode({"older_than_days": days})
+    r = _http("GET", path)
+    _die_if_error(r)
+    if getattr(args, "json", False):
+        print(json.dumps(r, ensure_ascii=False, indent=2))
+        return
+    c = r["categories"]
+    print("回廊存储：%s" % r["home"])
+    print("总占用：%s" % storage.fmt_bytes(r["total_bytes"]))
+    print("  · 上传图片  %s（%s 个文件；登记 %s 张）" % (
+        storage.fmt_bytes(c["uploads"]), r["uploads"]["files"], r["uploads"]["registered"]))
+    print("  · 数据库    %s" % storage.fmt_bytes(c["db"]))
+    print("  · 日志      %s" % storage.fmt_bytes(c["logs"]))
+    print("  · 交接产物  %s（不动）" % storage.fmt_bytes(c["handoffs"]))
+    if c.get("backups"):
+        print("  · 备份      %s（不动）" % storage.fmt_bytes(c["backups"]))
+    print("  · 其他      %s" % storage.fmt_bytes(c["other"]))
+    print("")
+    print("可安全清理（保留最近 %d 天）：%d 项 / %s" % (
+        r["older_than_days"], r["cleanable_count"], storage.fmt_bytes(r["cleanable_bytes"])))
+    print("  · 孤儿上传（未被消息引用）  %d 项 / %s" % (
+        r["orphans"]["cleanable_count"], storage.fmt_bytes(r["orphans"]["cleanable_bytes"])))
+    print("  · 旧版本遗留图片            %d 项 / %s" % (
+        r["legacy"]["cleanable_count"], storage.fmt_bytes(r["legacy"]["cleanable_bytes"])))
+    print("  · 过期日志（保留 hub.log）  %d 项 / %s" % (
+        r["logs"]["cleanable_count"], storage.fmt_bytes(r["logs"]["cleanable_bytes"])))
+    print("")
+    print("房间明细（活跃房间的已引用图片不会自动清理；归档房间需走 project delete 明确确认）：")
+    for room in r["rooms"]:
+        flags = []
+        if room["archived"]:
+            flags.append("已归档")
+        if room["orphan_uploads"]:
+            flags.append("孤儿上传 %d" % room["orphan_uploads"])
+        print("  %-12s %-14s 消息 %-4d 任务 %d/%d 图片 %d（%s）%s" % (
+            room["key"], room["name"], room["messages"], room["closed_tasks"], room["tasks"],
+            room["uploads"], storage.fmt_bytes(room["upload_bytes"]),
+            (" [" + "，".join(flags) + "]") if flags else ""))
+    st = r["settings"]
+    print("")
+    print("自动清理：%s（每 %s 执行，保留 %d 天；上次 %s）" % (
+        "开启" if st["auto_clean"] else "关闭", st["interval"], st["retention_days"],
+        st["last_clean"] or "从未"))
+    print("预览：colon clean --dry-run [--days N]；执行：colon clean --apply [--days N]")
+
+
+def cmd_clean(args):
+    """安全清理回廊自身目录：孤儿上传、旧版遗留图片、过期日志与 SQLite 整理。"""
+    days = getattr(args, "days", None)
+    do_apply = bool(getattr(args, "apply", False))
+    if do_apply:
+        payload = {"older_than_days": days, "actor": _task_actor(args)}
+        r = _http("POST", "/api/storage/clean", payload)
+        _die_if_error(r)
+        if getattr(args, "json", False):
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+            return
+        rm = r["removed"]
+        print("已清理：释放 %s" % storage.fmt_bytes(r["freed_bytes"]))
+        print("  · 孤儿上传 %d 条记录 / %d 个文件；未登记文件 %d 个；旧版遗留图片 %d 个" % (
+            rm["orphan_rows"], rm["orphan_files"], rm["unregistered_files"], rm["legacy_files"]))
+        print("  · 过期日志 %d 个；数据库整理：%s" % (rm["log_files"], "已 VACUUM" if r["vacuumed"] else "跳过"))
+        print("保留期：最近 %d 天；已引用图片与归档房间未动。" % r["older_than_days"])
+        return
+    path = "/api/storage"
+    if days is not None:
+        path += "?" + urllib.parse.urlencode({"older_than_days": days})
+    r = _http("GET", path)
+    _die_if_error(r)
+    if getattr(args, "json", False):
+        print(json.dumps({
+            "dry_run": True, "older_than_days": r["older_than_days"],
+            "cleanable_count": r["cleanable_count"], "cleanable_bytes": r["cleanable_bytes"],
+            "orphans": r["orphans"], "legacy": r["legacy"], "logs": r["logs"],
+        }, ensure_ascii=False, indent=2))
+        return
+    print("清理预览（未删除）：保留最近 %d 天，可清理 %d 项 / %s" % (
+        r["older_than_days"], r["cleanable_count"], storage.fmt_bytes(r["cleanable_bytes"])))
+    print("  · 孤儿上传 %d 项 / %s" % (
+        r["orphans"]["cleanable_count"], storage.fmt_bytes(r["orphans"]["cleanable_bytes"])))
+    print("  · 旧版遗留 %d 项 / %s" % (
+        r["legacy"]["cleanable_count"], storage.fmt_bytes(r["legacy"]["cleanable_bytes"])))
+    print("  · 过期日志 %d 项 / %s" % (
+        r["logs"]["cleanable_count"], storage.fmt_bytes(r["logs"]["cleanable_bytes"])))
+    print("确认执行：colon clean --apply%s" % ((" --days %s" % days) if days is not None else ""))
+
+
 # ------------------------------------------------------------ 入口
 
 def build_parser():
@@ -1400,6 +1499,15 @@ def build_parser():
     add("status", cmd_status, "服务状态 + board")
     sp = add("doctor", cmd_doctor, "体检：依赖/端口/服务/身份/通知，照单排障")
     sp.add_argument("--no-notify", action="store_true")
+    sp = add("storage", cmd_storage, "查看回廊自身目录的存储占用、房间明细与可安全清理量")
+    sp.add_argument("--days", type=int, help="保留最近 N 天（默认取回廊设置）")
+    sp.add_argument("--json", action="store_true", help="输出 JSON")
+    sp = add("clean", cmd_clean, "清理回廊自身目录：默认预览；--apply 才真正清理（仅人可执行）")
+    g = sp.add_mutually_exclusive_group()
+    g.add_argument("--dry-run", action="store_true", help="只预览可清理项（默认）")
+    g.add_argument("--apply", action="store_true", help="执行安全清理（不可逆，仅人）")
+    sp.add_argument("--days", type=int, help="只清理超过 N 天的孤儿/遗留/日志（默认取回廊设置）")
+    sp.add_argument("--json", action="store_true", help="输出 JSON")
     return p
 
 

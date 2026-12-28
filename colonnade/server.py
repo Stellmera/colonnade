@@ -7,8 +7,6 @@
 
 import json
 import os
-import random
-import shutil
 import signal
 import subprocess
 import threading
@@ -17,11 +15,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, core, shortcut
+from . import __version__, core, shortcut, storage
 
 BASE = Path(__file__).resolve().parent
-UPLOAD_DIR = core.HOME / "uploads"
-MAX_UPLOAD = 20 * 1024 * 1024
+MAX_UPLOAD = core.UPLOAD_MAX_BYTES
 
 PORT = int(os.environ.get("COLON_PORT") or core.saved_port() or "8787")
 NOTIFY_INTERVAL = int(os.environ.get("COLON_TICK", "30"))
@@ -112,9 +109,19 @@ def watcher():
         time.sleep(NOTIFY_INTERVAL)
 
 
-def ingest_ref(r):
+def storage_scheduler():
+    """回廊自身目录的自动清理调度：启动补跑 + 每 30 分钟检查一次。"""
+    while True:
+        try:
+            storage.auto_clean_if_due()
+        except Exception:
+            pass
+        time.sleep(1800)
+
+
+def ingest_ref(r, project="default"):
     if isinstance(r, dict) and r.get("type") == "file":
-        # 文件只记指针不传内容：勾选即「挂路径」，Agent 拿到路径自己读
+        # 文件只记指针不传内容：勾选即「挂路径」，Agent 拿到路径自己读；回廊不纳管、绝不清理
         name = str(r.get("name") or "").strip()[:120]
         path = str(r.get("path") or "").strip()[:400]
         if not name and not path:
@@ -124,14 +131,20 @@ def ingest_ref(r):
         return None
     r = r.strip()
     if r.startswith("/uploads/"):
-        return r if (UPLOAD_DIR / r[len("/uploads/"):]).exists() else None
+        # 交给 core.send 统一校验：必须存在且属于当前房间；旧版上传的旧文件名会返回 upload_missing
+        return r
     f = Path(r).expanduser()
     if f.is_file() and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".gif", ".webp"):
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-        ext = ".jpg" if f.suffix.lower() == ".jpeg" else f.suffix.lower()
-        name = time.strftime("%Y%m%d-%H%M%S-") + ("%04x" % random.randint(0, 0xFFFF)) + ext
-        shutil.copy2(f, UPLOAD_DIR / name)
-        return "/uploads/" + name
+        # CLI / 本机路径引用：按当前房间重新登记成 upload，不再平铺复制到全局目录
+        try:
+            if f.stat().st_size > core.UPLOAD_MAX_BYTES:
+                raise core.RuleError("too_large", "图片超过 20MB 上限")
+            res = core.create_upload(project, f.read_bytes())
+        except core.RuleError:
+            raise
+        except OSError as e:
+            raise core.RuleError("bad_upload_file", "读取本机图片失败：%s" % e)
+        return res["url"]
     return None
 
 
@@ -198,25 +211,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(e.as_dict(), 422)
         return self._json({"error": str(e)}, 400)
 
-    def _upload(self):
+    def _upload(self, project=""):
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_UPLOAD:
             return self._json({"error": "文件为空或超过 20MB"}, 413)
         raw = self.rfile.read(n)
-        if raw[:4] == b"\x89PNG":
-            ext = "png"
-        elif raw[:3] == b"\xff\xd8\xff":
-            ext = "jpg"
-        elif raw[:4] == b"GIF8":
-            ext = "gif"
-        elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
-            ext = "webp"
-        else:
-            return self._json({"error": "只接受 png / jpg / gif / webp"}, 415)
-        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-        name = time.strftime("%Y%m%d-%H%M%S-") + ("%04x" % random.randint(0, 0xFFFF)) + "." + ext
-        (UPLOAD_DIR / name).write_bytes(raw)
-        return self._json({"ok": True, "url": "/uploads/" + name, "size": n})
+        project = (project or "").strip()
+        if not project:
+            return self._json({"error": "上传必须指定房间", "code": "project_required",
+                               "hint": "上传接口需要 ?project=<房间key>"}, 422)
+        try:
+            d = core.create_upload(project, raw)
+        except core.RuleError as e:
+            return self._json(e.as_dict(), 422)
+        return self._json(d)
 
     def _serve_site_asset(self, name):
         """只读提供官网同款静态图（如联系我们二维码），供本地界面离线可用。"""
@@ -235,19 +243,21 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _serve_upload(self, path):
-        name = path[len("/uploads/"):]
-        if not name or "/" in name or ".." in name or not name.replace(".", "").replace("-", "").replace("_", "").isalnum():
-            return self._json({"error": "非法文件名"}, 400)
-        f = UPLOAD_DIR / name
+        uid = path[len("/uploads/"):].split("?", 1)[0].split("#", 1)[0].strip("/")
+        row = core.get_upload(uid)
+        if not row:
+            return self._json({"error": "not found", "code": "upload_missing"}, 404)
+        f = core.upload_file_for(row)
         if not f.exists():
-            return self._json({"error": "not found"}, 404)
+            return self._json({"error": "not found", "code": "upload_missing"}, 404)
         data = f.read_bytes()
-        ctype = {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif",
-                 "webp": "image/webp"}.get(f.suffix[1:].lower(), "application/octet-stream")
+        ctype = row.get("mime") or {"png": "image/png", "jpg": "image/jpeg", "gif": "image/gif",
+                                    "webp": "image/webp"}.get(str(row.get("ext") or "").lower(),
+                                                              "application/octet-stream")
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "max-age=86400")
+        self.send_header("Cache-Control", "private, max-age=86400, immutable")
         self.end_headers()
         self.wfile.write(data)
 
@@ -283,6 +293,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"items": core.list_agents()})
             if u.path == "/api/settings":
                 return self._json(core.get_settings())
+            if u.path == "/api/storage":
+                days = q.get("older_than_days")
+                days = int(days) if days not in (None, "") else None
+                return self._json(storage.report(older_than_days=days))
             if u.path == "/api/shortcut":
                 return self._json({"ok": True, "path": str(shortcut.shortcut_path()),
                                    "exists": shortcut.shortcut_exists()})
@@ -336,13 +350,18 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/upload":
             if ctype != "application/octet-stream":
                 return self._json({"error": "上传请求格式不正确"}, 415)
-            return self._upload()
+            project = (parse_qs(u.query).get("project") or [""])[0]
+            return self._upload(project)
         if ctype != "application/json":
             return self._json({"error": "写接口只接受 application/json", "code": "bad_content_type"}, 415)
         b = self._body()
         try:
             if u.path == "/api/settings":
                 return self._json(core.update_settings(b))
+            if u.path == "/api/storage/clean":
+                return self._json(storage.clean_safe(
+                    older_than_days=b.get("older_than_days"),
+                    actor=b.get("actor") or core.RESERVED_HUMAN))
             if u.path == "/api/shortcut":
                 url = "http://127.0.0.1:%d/" % PORT
                 proj = (b.get("project") or "").strip()
@@ -350,14 +369,15 @@ class Handler(BaseHTTPRequestHandler):
                     url += "?project=" + proj
                 return self._json(shortcut.install(url))
             if u.path == "/api/send":
-                refs = [x for x in (ingest_ref(r) for r in (b.get("refs") or [])) if x]
+                proj = b.get("project") or "default"
+                refs = [x for x in (ingest_ref(r, proj) for r in (b.get("refs") or [])) if x]
                 send_to = b.get("to")
                 if send_to is None:
                     send_to = ["@all"]
                 return self._json(core.send(
                     sender=b.get("sender") or "", to=send_to,
                     kind=b.get("kind", "say"), thread=b.get("thread"), body=b.get("body", ""),
-                    project=b.get("project") or "default", refs=refs or None,
+                    project=proj, refs=refs or None,
                     needs_reply=b.get("needs_reply"), summary=b.get("summary"),
                     force=bool(b.get("force")),
                 ))
@@ -456,7 +476,7 @@ def serve(port=None, notify_on=None):
     if notify_on is not None:
         NOTIFY_ON = notify_on
     core.init_db()
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    core.upload_root().mkdir(parents=True, exist_ok=True)
     # 有的宿主环境会把子进程的 SIGTERM 置为忽略；显式接管，保证 colon down 能停
     def _stop(*_a):
         os._exit(0)
@@ -466,6 +486,7 @@ def serve(port=None, notify_on=None):
         except Exception:
             pass
     threading.Thread(target=watcher, daemon=True).start()
+    threading.Thread(target=storage_scheduler, daemon=True).start()
     try:
         srv = Server(("127.0.0.1", PORT), Handler)
     except OSError as e:
