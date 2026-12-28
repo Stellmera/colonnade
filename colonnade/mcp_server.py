@@ -27,7 +27,7 @@ NAME = os.environ.get("COLON_MCP_LABEL", "colonnade")
 PROTOCOL = "2024-11-05"
 
 RULES = (
-    "回廊规矩：① 每次开工先 colon_poll；② 默认只回索引，需要全文再 colon_read(id)；"
+    "回廊规矩：① 已通过 COLON_AGENT 绑定身份；每次开工先 colon_poll；② 默认只回索引，需要全文再 colon_read(id)；"
     "③ 处理完 colon_ack(upto=next_seq, proof=改动过的文件绝对路径)，凭据早于消息时间会被拒；"
     "④ ask/handoff/blocker 必须带 thread + 指针；正文 ≤600 字，长文落文档只发指针；"
     "⑤ 收到 ask 先 colon_claim(id) 接单，处理完 colon_resolve(id)。"

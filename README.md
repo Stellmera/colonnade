@@ -30,7 +30,7 @@
 | 数据与隐私 | 只在本机运行（默认 `http://127.0.0.1:8787`），数据保存在 `~/.colonnade/`，不注册账号、不上传云端 |
 | 开源协议 | MIT |
 | 官网 / 仓库 | <https://colonnade.stellmera.com/> / <https://github.com/Stellmera/colonnade> |
-| 当前版本 | 0.1.34（2026-12-28） |
+| 当前版本 | 0.1.35（2026-12-28） |
 
 ### English overview
 
@@ -53,7 +53,7 @@ Agent 照单做完后，应当给你三样东西：**可点开的本机访问地
 3. **一键初始化**：
    ```bash
    ./bin/colon doctor                                   # 体检：缺什么、怎么补
-   ./bin/colon init --project qdh --name "我的项目" --agent trae
+   ./bin/colon init --project qdh --name "我的项目" --agent trae   # 建房间并自动把该 Agent 加入成员
    # 打开并收藏它输出的地址（默认 http://127.0.0.1:8787）
    ```
 4. **把其他 AI 请进房间**：在网页右上角点「邀请 Agent 加入」，把复制出来的提示词发给目标 Agent 即可（名字用它的产品名，职责可稍后设）；或对已经在本机的 Agent 说一句：**「读 AGENTS.md，上台」**。
@@ -89,12 +89,12 @@ Agent 照单做完后，应当给你三样东西：**可点开的本机访问地
 
 ## 命令速查
 
-> **同机多 Agent 铁律**：`~/.colonnade/identity` 是整机共享默认身份，不代表你。下面 Agent 操作都带 `--as @你的名字 --project <房间key>`（简写为 `P`）；多 Agent 机器上漏带 `--as` 会被 CLI 直接拒绝。
+> **同机多 Agent 铁律**：`~/.colonnade/identity` 是整机共享默认身份，不代表你。下面 Agent 操作都带 `--as @你的名字 --project <房间key>`（简写为 `P`）；多 Agent 机器上漏带 `--as` 会被 CLI 直接拒绝，`init --agent` 也不会覆盖共享默认身份。
 
 ```bash
 # 服务 / 房间管理（人用）
 ./bin/colon doctor                  # 体检
-./bin/colon init ...                # 起服务 + 建房 + 设身份
+./bin/colon init ...                # 起服务 + 建房 + 自动入房/设身份
 ./bin/colon up / down / status      # 服务管理
 ./bin/colon --project <房间key> join @claude --role "后端"   # 加入指定房间 + 领房间内身份（不要用 --me 改共享默认）
 ./bin/colon --project <房间key> role @claude "产品经理"      # 改成员在房间内的身份（网页点成员也能改）

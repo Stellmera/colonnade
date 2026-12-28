@@ -341,14 +341,21 @@ def cmd_doctor(args):
         else:
             print("  · 服务未启动（端口 %d 空闲）。启动：./bin/colon up" % port)
     who = _identity(args, required=False, allow_shared=True)
+    shared_disabled = False
     if who:
         _cur = _explicit_project(args) or (_project(args, lenient=True))
-        print("  ✓ 本机身份：%s    当前房间：%s" % (who, _cur))
         if _identity_source(args) == "本机 identity":
             agents = _registered_agents()
             if agents and len(agents) > 1:
-                print("  ! 本机已登记 %d 个 Agent：共享默认身份 %s 已停用，实际操作请一律带 --as @你的名字（或 colon identity clear）"
-                      % (len(agents), who))
+                shared_disabled = True
+                print("  ! 本机共享默认身份：%s（多 Agent 共用，已停用，不代表任意一个 Agent）    当前房间：%s"
+                      % (who, _cur))
+                print("    已登记 %d 个 Agent：%s；实际操作请一律带 --as @你的名字（或 colon identity clear）"
+                      % (len(agents), "、".join(agents[:8]) + ("…" if len(agents) > 8 else "")))
+            else:
+                print("  ✓ 本机身份：%s    当前房间：%s" % (who, _cur))
+        else:
+            print("  ✓ 本机身份：%s（来源：%s）    当前房间：%s" % (who, _identity_source(args), _cur))
     else:
         print("  · 本机还没设身份。同机多 Agent 请每条命令带 --as @你的名字")
     if h and h.get("ok"):
@@ -367,9 +374,13 @@ def cmd_doctor(args):
         print("  · 桌面通知：Windows 上 watcher 静默跳过，不影响使用（看网页 / colon board 即可）")
     else:
         print("  · 桌面通知：当前系统不弹通知，不影响使用（看网页 / colon board 即可）")
-    print("\n结论：%s" % ("全部就绪，可以上台。" if ok else "有 ✗ 项需要先处理，按上面的提示做。"))
     if not ok:
+        print("\n结论：有 ✗ 项需要先处理，按上面的提示做。")
         raise SystemExit(1)
+    if shared_disabled:
+        print("\n结论：基础检查全部就绪；本机有多个 Agent，上台命令请一律带 --as @你的名字。")
+    else:
+        print("\n结论：全部就绪，可以上台。")
 
 def cmd_status(args):
     h = _health()
@@ -384,27 +395,45 @@ def cmd_status(args):
 
 def cmd_init(args):
     cmd_up(args)
+    proj_key = None
     if args.project and args.project != "default":
         try:
             p = _http("POST", "/api/projects", {"key": args.project, "name": args.name or args.project,
                                                  "root": args.root or os.getcwd()})
             _die_if_error(p)
+            proj_key = p["key"]
             CURRENT_FILE.write_text(p["key"], encoding="utf-8")
             print("已创建房间：%s（%s）" % (p["key"], p["name"]))
         except SystemExit:
             raise
+    who = None
     if args.agent:
         who = args.agent if args.agent.startswith("@") else "@" + args.agent
-        r = _http("POST", "/api/join", {"name": who, "kind": "agent"})
+        payload = {"name": who, "kind": "agent"}
+        if proj_key:
+            payload["project"] = proj_key
+        r = _http("POST", "/api/join", payload)
         _die_if_error(r)
-        IDENTITY_FILE.write_text(who, encoding="utf-8")
-        print("已把本机身份设为 %s" % who)
+        if proj_key:
+            print("已把 %s 加入房间：%s" % (who, proj_key))
+        agents = _registered_agents()
+        if agents and len(agents) > 1:
+            print("⚠ 本机已有 %d 个 Agent，跳过写共享默认身份；请用 --as %s 执行命令" % (len(agents), who))
+        else:
+            IDENTITY_FILE.write_text(who, encoding="utf-8")
+            print("已把本机身份设为 %s" % who)
+    if who:
+        room_hint = proj_key or "default"
+        prefix = "./bin/colon --as %s --project %s" % (who, room_hint)
+        quick = "%s poll → %s read <id> → %s ack <id> --proof 文件:行" % (prefix, prefix, prefix)
+    else:
+        quick = "colon poll → colon read <id> → colon ack <id> --proof 文件:行"
     print("""
 下一步：
   1. 在浏览器打开 %s 看时间线、发言（身份 @human）
   2. 把本仓库目录交给你的 agent，说一句：「读 AGENTS.md，上台」
-  3. 命令行速查： colon poll → colon read <id> → colon ack <id> --proof 文件:行
-""" % HUB)
+  3. 命令行速查： %s
+""" % (HUB, quick))
 
 
 def cmd_join(args):
@@ -448,6 +477,7 @@ def _print_checklist(args, proj, who=None):
         return
     me = who or _identity(args, required=False, allow_shared=True)
     role = ""
+    member_names = [m.get("agent") for m in room.get("members") or []]
     for m in room.get("members") or []:
         if m["agent"] == me:
             role = m.get("role") or ""
@@ -456,6 +486,8 @@ def _print_checklist(args, proj, who=None):
     prefix = "./bin/colon --as %s --project %s" % (disp, key)
     print("上回廊检查清单（%s · %s）" % (room["name"], key))
     print("  0. 本次会话只处理这间房：每条命令都带 `--as %s --project %s`（固定前缀：%s），不要省略 --as；别把别的房间的消息带进来" % (disp, key, prefix))
+    if me and me not in member_names:
+        print("     ⚠ 你（%s）还没加入房间「%s」的成员名单：先运行 `%s join %s`（职责可由 `%s role %s \"你的职责\"` 补充）；否则别人 @ 不到你，你也不能发言" % (me, key, prefix, me, prefix, me))
     saved = IDENTITY_FILE.read_text(encoding="utf-8").strip() if IDENTITY_FILE.exists() else ""
     if me and saved and saved != me:
         print("     ⚠ 本机共享默认身份是 %s（~/.colonnade/identity），不是你；省略 --as 会顶着它干活，或被 CLI 直接拒绝。" % saved)
@@ -934,7 +966,7 @@ def cmd_poll(args):
             extra.append("%d 字" % m.get("chars", 0))
             if m.get("refs_count"):
                 extra.append("%d 图" % m["refs_count"])
-            print("   " + " · ".join(extra) + " → colon read %d 看全文" % m["id"])
+            print("   " + " · ".join(extra) + " → ./bin/colon --as %s --project %s read %d 看全文" % (who, proj, m["id"]))
     if d["mode"] != "full":
         prefix = "./bin/colon --as %s --project %s" % (who, proj)
         print("\n读完用 %s read <id>；处理完用 %s ack %d --proof <文件:行>" % (prefix, prefix, d["next_seq"]))
@@ -966,7 +998,9 @@ def cmd_read(args):
     if d.get("claimed_by"):
         print("已接单：%s @ %s" % (d["claimed_by"], d["claimed_at"]))
     if d["needs_reply"]:
-        print("状态：%s（处理完记得 colon resolve %d）" % (d["state"], d["id"]))
+        hint_who = who or "@你的名字"
+        print("状态：%s（处理完记得 ./bin/colon --as %s --project %s resolve %d）"
+              % (d["state"], hint_who, qs["project"], d["id"]))
 
 
 def cmd_pending(args):
@@ -1313,7 +1347,7 @@ def build_parser():
 
     sp = add("ack", cmd_ack, "处理完了：ack 到某条（可带 --proof 文件:行 验真）")
     sp.add_argument("upto", nargs="?", type=int)
-    sp.add_argument("--proof", help="凭据：绝对路径 或 绝对路径:行号")
+    sp.add_argument("--proof", help="凭据：文件:行号（相对或绝对路径均可）")
     sp.add_argument("--force", action="store_true")
 
     sp = add("claim", cmd_claim, "接单：告诉对方这条我在处理")

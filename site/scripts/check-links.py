@@ -56,11 +56,15 @@ def main() -> int:
     root = os.path.abspath(args.root)
     pages, missing, ids = [], [], {}
     for dirpath, _, names in os.walk(root):
-        if any(x in ("scripts", "dist", "__pycache__", ".git") for x in dirpath.split(os.sep)):
+        rel = os.path.relpath(dirpath, root)
+        if any(x in ("scripts", "dist", "__pycache__", ".git") for x in rel.split(os.sep)):
             continue
         for n in names:
             if n.endswith(".html"):
                 pages.append(os.path.join(dirpath, n))
+    if not pages:
+        print("本地链接检查失败：%s 下没有找到任何 HTML 页面" % root)
+        return 1
     for page in pages:
         html = open(page, encoding="utf-8").read()
         ids[page] = set(re.findall(r'id="([^"]+)"', html))

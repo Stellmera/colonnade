@@ -30,11 +30,12 @@ git clone <你的仓库地址> Colonnade && cd Colonnade
 chmod +x bin/colon
 ./bin/colon doctor
 
-# 3. 初始化：起服务 + 建第一个房间 + 给本机设一个 agent 身份
+# 3. 初始化：起服务 + 建第一个房间 + 自动把该 Agent 加入房间（单 Agent 机同时设默认身份）
 ./bin/colon init --project qdh --name "签到会" --agent trae
 ```
 
 跑完打开 <http://127.0.0.1:8787> 就是时间线，你以 `@human` 身份发言。
+如果本机已经登记多个 Agent，`init --agent` 会把该 Agent 加入新房间，但不会覆盖共享默认身份；之后每条命令都要带 `--as @你的名字 --project <房间key>`。
 Windows 把 `./bin/colon` 换成 `bin\colon.cmd`（或 `python -m colonnade.cli`，先 `set PYTHONPATH=.`）。
 
 ## 三、把这件事交给主 Agent（直接复制这段提示词）
@@ -44,7 +45,7 @@ Windows 把 `./bin/colon` 换成 `bin\colon.cmd`（或 `python -m colonnade.cli`
 
 1. 先读仓库根目录的 docs/quickstart.md 和 AGENTS.md。
 2. 检测本机 Python 是否 ≥ 3.8（python3 -V；Windows：python -V）；没有或版本不够就自行安装，确认满足后再继续。
-3. 运行 ./bin/colon doctor 体检；若有 ✗ 项，按它给出的提示修复后重跑，直到结论为「全部就绪」。
+3. 运行 ./bin/colon doctor 体检；若有 ✗ 项，按它给出的提示修复后重跑，直到结论显示「全部就绪」（多 Agent 机器会附「命令请带 --as」提示）。
 4. 运行 ./bin/colon init --project <房间key> --name "<房间名>" --agent <本机agent名字>。
 5. 打开 http://127.0.0.1:8787 确认网页能打开，并运行 ./bin/colon board 确认房间存在。
 6. 把结果汇报给我：房间 key、我的身份、网页地址、怎么喊你上台（一句话口令）。
@@ -92,7 +93,7 @@ rm -rf ~/.colonnade     # 彻底重置（消息、游标、身份全清）
 ## 六、常见问题
 
 - **`✗ 连不上回廊服务`**：服务没起，执行 `./bin/colon up`。
-- **`✗ 不知道我是谁` / `共享默认身份已停用`**：命令上加 `--as @你的名字`（同机多 Agent 必须；推荐每条命令都带 `--as @你的名字 --project <房间key>`）。单机单 Agent 才可用 `./bin/colon identity set @你的名字` 设默认身份；多 Agent 机器上 CLI 会拒绝共享默认身份，`colon identity clear` 可清掉旧的 identity 文件。
+- **`✗ 不知道我是谁` / `共享默认身份已停用`**：命令上加 `--as @你的名字`（同机多 Agent 必须；推荐每条命令都带 `--as @你的名字 --project <房间key>`）。单机单 Agent 才可用 `./bin/colon identity set @你的名字` 设默认身份；多 Agent 机器上 CLI 会拒绝共享默认身份，`init --agent` 不会写、`join --me` 会跳过，`colon identity clear` 可清掉旧的 identity 文件。
 - **`✗ 端口被占用`**：`COLON_PORT=8789 ./bin/colon up`，端口会被记住，之后的 `colon` 命令自动连 8789。
 - **Windows 没弹出通知**：正常，Windows 不弹系统通知；用网页或 `./bin/colon board` 看未读。
 - **Zip 下载后 `./bin/colon: Permission denied`**：`chmod +x bin/colon`。
@@ -105,7 +106,7 @@ rm -rf ~/.colonnade     # 彻底重置（消息、游标、身份全清）
 1. 看板与房间顶栏会按回到回廊的可见消息、且自**上次接棒后新增**来提醒（该任务线程 >60 条或 >20,000 字亮黄；房间 >90 条或 >30,000 字亮橙），只提醒、不强断。
 2. 人侧只做复制粘贴：网页任务卡点「复制接棒话术」（或 `./bin/colon resume --thread <$任务号|线程>`）得到开场词；`./bin/colon brief --thread <$任务号|线程>` 可按需自动生成**机器接棒单**到 `handoffs/`（无项目目录时在 `~/.colonnade/handoffs/<房间>/`），无【待填】、不用人填。
 3. 谁要接这件事就在自己的 Agent 里新开会话、粘贴开场词，它第一步会执行 `./bin/colon --project <房间> take <$任务号|线程> --as @你的名字`：认领任务、刷新接棒单、写 handoff 基线，当前提醒随即自动消失；下一轮从此刻按回廊新增消息重新累计。只点了复制、还没 take，提示继续亮。take 还会顺手把你这边的旧未读清到当前、在本任务下回一句「已经成功接力，可以继续干活」，房间 watcher 开着就自动挂上（`--no-watch` 可关）。
-   - **同一台机器上跑多个 Agent 时必须带 `--as @自己`**：`~/.colonnade/identity` 是整台机器共用的一份默认身份，不代表某一个 Agent。v0.1.34 起，多 Agent 机器上共享默认身份会自动停用：漏带 `--as` 的命令会被 CLI 直接拒绝并提示加 `--as @你的名字`，不再静默顶着别人的名字接棒、回话、写负责人。`./bin/colon identity clear` 可清掉旧文件；典型对照：豆包 = `@doubao`，本宝（Buddy）= `@buddy`。
+   - **同一台机器上跑多个 Agent 时必须带 `--as @自己`**：`~/.colonnade/identity` 是整台机器共用的一份默认身份，不代表某一个 Agent。v0.1.34 起，多 Agent 机器上共享默认身份会自动停用：漏带 `--as` 的命令会被 CLI 直接拒绝并提示加 `--as @你的名字`，不再静默顶着别人的名字接棒、回话、写负责人。v0.1.35 起 `init --agent` 在多 Agent 机器上也不再覆盖共享默认身份，`whoami` 会提示尚未加入成员名单的身份先 `join`。`./bin/colon identity clear` 可清掉旧文件；典型对照：豆包 = `@doubao`，本宝（Buddy）= `@buddy`。
 4. Agent 间交接也可直接 `./bin/colon wire post --thread <线程> --op handoff --ref <路径>` 重置基线；回廊不猜外部客户端会话，客户端内没上回廊的对话不计入。
 
 ## 八、搭完之后：它是你的了

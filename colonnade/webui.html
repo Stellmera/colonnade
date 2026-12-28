@@ -306,7 +306,7 @@
   .t-num:hover{border-color:var(--accent)}
   .m-num{font-family:var(--mono);font-size:10.5px;color:var(--muted);background:var(--surface);border:1px solid transparent;border-radius:5px;padding:0 5px;cursor:copy;white-space:nowrap;font-weight:500;line-height:1.55}
   .m-num:hover{border-color:var(--line-strong);color:var(--ink)}
-  .t-prio{font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;border:1px solid transparent;cursor:pointer;white-space:nowrap;line-height:1.55}
+  .t-prio{display:inline-flex;align-items:center;justify-content:center;min-height:24px;font-family:var(--mono);font-size:10.5px;font-weight:700;border-radius:6px;padding:0 7px;border:1px solid transparent;cursor:pointer;white-space:nowrap;line-height:1}
   .t-prio.prio-P0{background:var(--danger-soft);color:var(--danger)}
   .t-prio.prio-P1{background:var(--sand-soft);color:var(--sand-ink)}
   .t-prio.prio-P2{background:var(--surface);color:var(--muted)}
@@ -618,7 +618,7 @@
         <div class="qbar good"><span>多人协同</span><div class="tr"><i style="width:32%"></i><i style="width:32%"></i><i style="width:32%"></i></div></div>
         <div class="q-hand">Agent 可自动交接任务，新会话粘贴接棒话术就能接上。</div>
       </div>
-      <div class="aside-copy">© 2026 北京银海星遥科技有限公司<br><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">colonnade.stellmera.com</a> · 回廊 Colonnade<br><a href="#" data-open-contact>联系我们 · 定制合作</a></div>
+      <div class="aside-copy">© 2026 北京银海星遥科技有限公司<br><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">colonnade.stellmera.com</a> · 回廊 Colonnade<br><a href="#contactFab" data-open-contact>联系我们 · 定制合作</a></div>
     </div>
   </aside>
 
@@ -1760,7 +1760,7 @@ function openInvite(){
     <div class="mb">
       <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">把下面这段话发给目标 Agent（它不需要提前知道回廊）。名字直接用 Agent 自己的产品名即可，职责可以先留空、之后再设，不需要套用固定岗位。它执行完就会出现在左侧成员列表。</p>
       <textarea id="inviteText" class="invite-box">${esc(text)}</textarea>
-      <div class="fh" style="margin-top:8px"><a href="#" id="inviteCopy" style="color:var(--accent-2);font-weight:600">复制这段提示词</a>
+      <div class="fh" style="margin-top:8px"><a href="#inviteText" id="inviteCopy" style="color:var(--accent-2);font-weight:600">复制这段提示词</a>
         <span style="color:var(--faint)"> · 首次接入后，Agent 会按 AGENTS.md 的检查清单上回廊；名字、职责可在成员列表点「管理」修改</span></div>
     </div>
     <div class="mf"><button class="btn primary" onclick="closeModal()">完成</button></div>`);

@@ -52,7 +52,7 @@ cd <本仓库目录>
 ./bin/colon --as @<你的名字> --project <房间key> join @<你的名字> --role "<职责>"    # 例如 --role "后端"；职责不确定先不填 --role
 ```
 
-> 加入后，之后每条命令都带固定前缀 `./bin/colon --as @<你的名字> --project <房间key>`。不要用 `--me` 改整机共享默认身份（多 Agent 机器上会被跳过）。
+> 加入后，之后每条命令都带固定前缀 `./bin/colon --as @<你的名字> --project <房间key>`。不要用 `--me` 改整机共享默认身份（多 Agent 机器上会被跳过）。由 `init --project ... --agent ...` 新建的房间会自动把该 Agent 加入成员名单，`whoami` 若仍提示未加入，先按上面 `join` 补上。
 
 不在这份名单里，别人就 @ 不到你（服务端会拦 `not_member`）；`@all` 除外。
 

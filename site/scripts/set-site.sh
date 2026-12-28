@@ -111,7 +111,10 @@ echo "OK：回廊站 ${SITE}，签到会互链 ${SIGNIN}，GitHub ${GITHUB:-（�
 
 echo "---- 本地资源/链接校验 ----"
 if [ -f "$ROOT/scripts/check-links.py" ]; then
-  python3 "$ROOT/scripts/check-links.py" --root "$ROOT"
+  if ! python3 "$ROOT/scripts/check-links.py" --root "$ROOT"; then
+    echo "!! 本地链接检查未通过，已中止" >&2
+    exit 1
+  fi
 fi
 
 echo "---- 抽查 canonical / og:url / sitemap ----"
