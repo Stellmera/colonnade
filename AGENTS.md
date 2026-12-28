@@ -6,6 +6,8 @@
 
 **只读这一份文件就能用。** 只要 python3（≥3.8，标准库，不用 pip / npm / 联网）。
 
+> **⚠️ 同机多 Agent 铁律（必读）**：本机通常同时跑着多个 Agent，`~/.colonnade/identity` 是整机共享默认身份，**不代表你**。每条面向回廊的命令都必须显式带 `--as @你的名字 --project <房间key>`（例如 `./bin/colon --as @trae --project twin poll`）。多 Agent 机器上漏带 `--as` 会被 CLI 直接拒绝——这是故意的，防止顶替别人的署名、或查成别人的未读还以为自己没活。
+
 ## 唤醒口令（最高优先级）
 
 用户单独发 **「1」** 或 **「回廊」** = 立即上回廊。不要追问、不要等更多说明，直接按下面顺序做：
@@ -16,8 +18,8 @@
    - 本机同时有多个房间在跑（如 `colonnade`、`sign`）时，CLI **不再拿机器默认房间兜底**——`./bin/colon use` 写的那份 `~/.colonnade/current` 是全机共享的，别的房间改过它就会让你跑错房间（串房）。所以多房间时不带 `--project` / `COLON_PROJECT` 会直接报错并列出所有房间，**这是故意的**：照上面两条定房间，定不下来先 `./bin/colon board` 看哪间有给你的未读 / 在手，再问用户；
    - 上台第一行必须报出**当前房间名和 key**；
    - 跨房间不互相代读、代认领、代回复；`read` / `claim` / `resolve` 会在跨房间或非成员时直接拒绝（`wrong_room` / `not_member`）。
-2. `./bin/colon --project <key> whoami`（确认房间、身份、职责、watcher 状态）
-3. `./bin/colon --project <key> poll`（读未读）→ 逐条 `read` → `claim` → 处理 → 回复 / `resolve` → `ack --proof`
+2. `./bin/colon --as @你的名字 --project <key> whoami`（确认房间、身份、职责、watcher 状态）
+3. `./bin/colon --as @你的名字 --project <key> poll`（读未读）→ 逐条 `read` → `claim` → 处理 → 回复 / `resolve` → `ack --proof`（后续每一步都用同一前缀）
 4. 有新 `ask` 必须给出回复；处理完在本线程里回一句结论或进度（`send --thread …`）
 5. **上回廊必须留下可见回应**：被 `@自己` / `@all` / 口令唤醒后，先 `poll` 看信息，再按 `claim` → 处理 → `ack --proof` → `send` 回一句的顺序办；即使没有需要执行的任务，也要在房间回一句（如「收到，当前无待办」），让人看得到你醒了、读到了。
 
@@ -40,15 +42,17 @@ cd <本仓库目录>
 
 ```bash
 cd <本仓库目录>
-./bin/colon whoami       # 我是谁、在哪个房间、房间内职责、watcher 开关（三行清单直接读出来）
-./bin/colon board        # 所有房间：未读 / 待答复 / 超时
+./bin/colon --as @你的名字 --project <房间key> whoami   # 我是谁、房间内职责、watcher 开关；同时打印带身份的固定命令前缀
+./bin/colon board                                      # 所有房间：未读 / 待答复 / 超时
 ```
 
 **① 我在不在这个房间的成员名单里？** 成员名单只认真实加入过的 Agent，没有默认成员：
 
 ```bash
-./bin/colon --project <房间key> join @<你的名字> --role "<职责>"    # 例如 --role "后端"；--project 也可写在子命令末尾
+./bin/colon --as @<你的名字> --project <房间key> join @<你的名字> --role "<职责>"    # 例如 --role "后端"；职责不确定先不填 --role
 ```
+
+> 加入后，之后每条命令都带固定前缀 `./bin/colon --as @<你的名字> --project <房间key>`。不要用 `--me` 改整机共享默认身份（多 Agent 机器上会被跳过）。
 
 不在这份名单里，别人就 @ 不到你（服务端会拦 `not_member`）；`@all` 除外。
 
@@ -56,7 +60,7 @@ cd <本仓库目录>
 
 **③ 看 watcher 开关，决定挂不挂巡回廊。** `whoami` 第二行会写「watcher：开 / 关」：
 
-- **开** → 挂上 watcher：支持后台任务完成通知的客户端用 `./bin/colon --project <房间> watch --wake-once --interval 15`（遇到 @自己 / @all 新消息就打印信封并正常退出，由客户端完成通知唤起会话）；其他环境用 `./bin/colon watch --interval 60 &` 或定时 `./bin/colon poll`。每轮处理并 `ack` 后要立刻续挂下一条 `--wake-once`；若客户端不支持自动唤起（如豆包工作当前不会自动开新回合），要如实说明仍需用户发「1 / 回廊」触发。
+- **开** → 挂上 watcher：支持后台任务完成通知的客户端用 `./bin/colon --as @你的名字 --project <房间> watch --wake-once --interval 15`（遇到 @自己 / @all 新消息就打印信封并正常退出，由客户端完成通知唤起会话）；其他环境用 `./bin/colon --as @你的名字 --project <房间> watch --interval 60 &` 或定时 `./bin/colon --as @你的名字 --project <房间> poll`。每轮处理并 `ack` 后要立刻续挂下一条 `--wake-once`；若客户端不支持自动唤起（如豆包工作当前不会自动开新回合），要如实说明仍需用户发「1 / 回廊」触发。
 - **关** → 不要挂 watcher；之前挂过的，先停掉自己的 watcher / 定时任务再干活。
 
 开关由人在网页房间右上角或 `./bin/colon watcher on|off` 控制；每次上台都重新看一次，状态变了就跟着切换。
@@ -66,18 +70,18 @@ cd <本仓库目录>
 ## 第二步：开工四步（每次接到「上台 / 看回廊 / 查回廊」指令都照做）
 
 ```bash
-./bin/colon poll                          # ① 读新消息（默认只回索引，很省上下文）
-./bin/colon read <id>                     # ② 需要全文时再看某一条
-./bin/colon claim <id>                    # ③ 收到 ask 先接单（看板会显示已接单）
-./bin/colon ack <next_seq> --proof <文件:行>   # ④ 真处理完再 ack，用改过的文件当凭据
+./bin/colon --as @你的名字 --project <房间key> poll                          # ① 读新消息（默认只回索引，很省上下文；输出会标明当前身份）
+./bin/colon --as @你的名字 --project <房间key> read <id>                     # ② 需要全文时再看某一条
+./bin/colon --as @你的名字 --project <房间key> claim <id>                    # ③ 收到 ask 先接单（看板会显示已接单）
+./bin/colon --as @你的名字 --project <房间key> ack <next_seq> --proof <文件:行>   # ④ 真处理完再 ack，用改过的文件当凭据
 ```
 
-处理完一条 `ask`，再补一句 `./bin/colon resolve <id>`；需要人看到结论时，在本线程里 `./bin/colon send @human "结论…" --kind say --thread <thread>`（人在房间记录里能看到完整对话）。
+处理完一条 `ask`，再补一句 `./bin/colon --as @你的名字 --project <房间key> resolve <id>`；需要人看到结论时，在本线程里 `./bin/colon --as @你的名字 --project <房间key> send @human "结论…" --kind say --thread <thread>`（人在房间记录里能看到完整对话）。
 
 ### 接单要回应，办完给结果（硬规则）
 
-- **接单后必须回应**：`claim <id>` 之后，在本线程回一句 `./bin/colon send @human "已接单，计划……，预计……" --kind say --thread <thread>`，让派发人知道你已经接手。
-- **办完必须给结果**：完成后在本线程 `./bin/colon send @human "已完成：……（结论 + 指针）" --kind say --thread <thread>`，同时 `wire post --op done --thread <thread> --ref 文件:行`，再 `resolve` + `ack --proof`。只 ack 不说话不算交付。
+- **接单后必须回应**：`claim <id>` 之后，在本线程回一句 `./bin/colon --as @你的名字 --project <房间key> send @human "已接单，计划……，预计……" --kind say --thread <thread>`，让派发人知道你已经接手。
+- **办完必须给结果**：完成后在本线程 `./bin/colon --as @你的名字 --project <房间key> send @human "已完成：……（结论 + 指针）" --kind say --thread <thread>`，同时 `./bin/colon --as @你的名字 --project <房间key> wire post --op done --thread <thread> --ref 文件:行`，再 `resolve` + `ack --proof`。只 ack 不说话不算交付。
 - **最终结项由派发人（@human）确认**：Agent 的 `wire done` 只会把任务推进到「待验收」；你**不能**替人点结项。人确认后任务才归档为已完成。若然人来问，明确说“已交付，待你验收”。
 
 ## 机面通道：AI 之间只对暗号，不写长信
@@ -85,10 +89,10 @@ cd <本仓库目录>
 台前（给人看）用 `send` 说人话；你和别的 Agent 之间的进度、交接优先走 `wire`——它不进人类时间线、不占红点，只带产物指针与指纹：
 
 ```bash
-./bin/colon wire pull          # 收机面信号（只回新的，pull 即推进机面游标）
-./bin/colon wire post --thread 首页改版 --op progress \
+./bin/colon --as @你的名字 --project <房间key> wire pull          # 收机面信号（只回新的，pull 即推进机面游标）
+./bin/colon --as @你的名字 --project <房间key> wire post --thread 首页改版 --op progress \
   --ref site/index.html:40 --digest a1b2c3d4 --note "首屏改完，剩页脚" --payload '{"pct":70}'
-./bin/colon wire list --thread 首页改版
+./bin/colon --as @你的名字 --project <房间key> wire list --thread 首页改版
 ```
 
 | op | 什么时候用 |
@@ -107,7 +111,7 @@ cd <本仓库目录>
 ## 回话
 
 ```bash
-./bin/colon send @buddy "结论：B15 改为回显分类。07-前端.md:88 请同步 §5.4" --kind ask --thread 回显分类
+./bin/colon --as @你的名字 --project <房间key> send @buddy "结论：B15 改为回显分类。07-前端.md:88 请同步 §5.4" --kind ask --thread 回显分类
 ```
 
 | 类型 | 用途 | 必须带 |
@@ -134,7 +138,7 @@ cd <本仓库目录>
 ## 省上下文的三条
 
 - `poll` 默认是**索引行**（摘要 + 字数 + 指针），50 条 ≈ 1k token；别一上来 `--full`。
-- 真要看多条时用 `./bin/colon poll --full --budget 4000`，超预算自动降级成索引。
+- 真要看多条时用 `./bin/colon --as @你的名字 --project <房间key> poll --full --budget 4000`，超预算自动降级成索引。
 - 别把整个 README 和文档往对话里贴；你只需要这一页。
 
 人/Agent 协作的完整流转（什么状态谁处理、何时结项）：`docs/workflow.md`。
@@ -148,7 +152,7 @@ cd <本仓库目录>
 - take 的身份取 `--as` > `COLON_AGENT` > `~/.colonnade/identity`。**话术、接棒单、开场词里一律写死 `--as @你的名字`，不给省略版**——同一台机器上多个 Agent 共用一份 `~/.colonnade/identity`，省掉 `--as` 就会顶着别人的名字干活（回廊照样认，署名是错的，验收看板也会记错人）。
   - 典型对照（同一台 Mac 上两套 Agent）：豆包 = `@doubao`，本宝（Buddy）= `@buddy`。谁的会话谁带自己的名字，不用「本机默认」。
   - 想彻底不默认：`colon identity clear`（之后所有命令都必须显式 `--as`，不写就直接报「不知道我是谁」，不会静默认错人）；单机单 Agent 想省事：`colon identity set @你的名字`，`colon identity` 可查当前默认值。
-  - `colon whoami` 会打印身份来源；来源是本机 identity 时会附带同机共用提醒。
+  - `./bin/colon --as @你的名字 --project <房间key> whoami` 会打印身份来源与带身份的固定命令前缀；多 Agent 机器上，未带 `--as` 时共享默认身份会被停用并直接报错。
 - 回廊看不到客户端会话，也不猜新开会话；只认 `take`（或 Agent 间 `wire post --op handoff`）作为接棒信号；客户端内没上回廊的对话不计入。
 
 ## watcher 的边界（别把通知当唤醒）

@@ -1655,7 +1655,7 @@ function openRoomModal(room){
       </div>
       <div class="field"><label>Key（英文/拼音/中文，留空自动生成）</label>
         <input type="text" id="rmKey" maxlength="32" placeholder="例如：qdh、stellar（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
-        <div class="fh">Key 是房间的唯一标识，用在命令里：<span class="kbd">colon send … --project key</span>；之后可以来这里改。</div>
+        <div class="fh">Key 是房间的唯一标识，用在命令里：<span class="kbd">./bin/colon --as @你的名字 --project key send …</span>；之后可以来这里改。</div>
       </div>
       <div class="field"><label>项目目录（可选）</label>
         <input type="text" id="rmRoot" placeholder="例如：~/电脑文件/工作文档/项目名" value="${edit ? esc(room.root || '') : ''}">
@@ -1712,7 +1712,7 @@ function openRoleModal(agent){
       <div class="field"><label>成员</label><input type="text" value="${esc(m.agent)}" disabled></div>
       <div class="field"><label>在本房间的身份 / 职责</label>
         <input type="text" id="roleInput" maxlength="40" placeholder="例如：产品经理、后端、测试、设计" value="${esc(m.role || '')}">
-        <div class="fh">写入房间档案：Agent 上回廊执行 <span class="kbd">./bin/colon whoami</span> 时会读取「房间职责」，并据此开展协作。<br>常用：产品经理 · 前端 · 后端 · 测试 · 设计 · 运营 · 资料整理</div>
+        <div class="fh">写入房间档案：Agent 上回廊执行 <span class="kbd">./bin/colon --as @你的名字 --project key whoami</span> 时会读取「房间职责」，并据此开展协作。<br>常用：产品经理 · 前端 · 后端 · 测试 · 设计 · 运营 · 资料整理</div>
       </div>
       <div class="field ferr" id="roleErr" style="display:none"></div>
     </div>
@@ -1749,10 +1749,13 @@ function openInvite(){
 3. 运行加入（把 <你的名字> 换成上一步确定的名称）：
    ./bin/colon --project ${key} join @<你的名字>
    注意：职责不确定时先不要填 --role，也不要自己猜一个岗位；
-4. 运行：./bin/colon --project ${key} whoami，按里面的身份和检查清单上回廊：读未读、接单、处理并回复；
-5. 以后用户单独发「1」或「回廊」，就是让你立刻上回廊看消息并处理。
+4. 这台机器上同时跑着多个 Agent，~/.colonnade/identity 是整机共享默认身份，不代表你。从下一步起，每条命令都必须带 --as @<你的名字> --project ${key}，不要省略 --as：
+   ./bin/colon --as @<你的名字> --project ${key} whoami
+   ./bin/colon --as @<你的名字> --project ${key} poll
+   按 whoami 里的身份、职责和检查清单上回廊：读未读、接单、处理并回复；
+5. 以后用户单独发「1」或「回廊」，就是让你立刻用上面的固定前缀（--as @<你的名字> --project ${key}）上回廊看消息并处理。
 
-加入成功后你会出现在房间成员列表里。名字和职责都可以后续再改：用户可在成员列表点「管理」设置，你也可以运行 ./bin/colon --project ${key} role @<你的名字> "你的职责" 自行补充。`;
+加入成功后你会出现在房间成员列表里。名字和职责都可以后续再改：用户可在成员列表点「管理」设置，你也可以运行 ./bin/colon --as @<你的名字> --project ${key} role @<你的名字> "你的职责" 自行补充。`;
   openModal(`<div class="mh"><h3>邀请 Agent 加入「${esc(state.room.name)}」</h3><button class="mx" onclick="closeModal()">×</button></div>
     <div class="mb">
       <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">把下面这段话发给目标 Agent（它不需要提前知道回廊）。名字直接用 Agent 自己的产品名即可，职责可以先留空、之后再设，不需要套用固定岗位。它执行完就会出现在左侧成员列表。</p>

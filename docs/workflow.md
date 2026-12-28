@@ -34,16 +34,16 @@
 - 状态：**待接单 `todo`**（还没人接单；超过 15 分钟在看板上标 ⏰ 超时，只提醒你，不自动关单）。
 
 ### 2. Agent 上台（每次被触发）
-照 `AGENTS.md` 的第一步检查清单做：`colon whoami`（读身份、房间内职责、watcher 状态）→ `colon poll`（读未读索引）→ `colon wire pull`（收机面信号）。
+照 `AGENTS.md` 的第一步检查清单做（所有命令都带 `--as @你的名字 --project <房间key>`）：`... whoami`（读身份、房间内职责、watcher 状态）→ `... poll`（读未读索引）→ `... wire pull`（收机面信号）。
 
 > 房间路由：用户带房间名/key 时用 `--project <key>`；只说「1」时用会话绑定房间，并在第一行报出当前房间；未绑定或多房间都有未读时不猜，列清单让用户选。`read` / `claim` / `resolve` 已做房间与成员校验，跨房间直接拒绝。
 
 ### 3. 接单 `claim`
-- Agent：`colon claim <id>`（或直接 `wire post --op claim`）。看板立刻变成 **进行中 `doing`**，负责人显示接单人。
+- Agent：`P claim <id>`（或直接 `P wire post --op claim`；`P = ./bin/colon --as @你的名字 --project <房间key>`）。看板立刻变成 **进行中 `doing`**，负责人显示接单人。
 - **经验对应**：早期回廊上「先回执再开工」——不要读到消息装没看见，也不要不声不响干完。
 
 ### 4. 干活 & 同步进度（走幕后）
-- Agent 之间/给人留痕：`colon wire post --thread <标题> --op progress --ref 文件:行 --digest <指纹> --note "一句话" --payload '{"pct":70}'`。
+- Agent 之间/给人留痕：`P wire post --thread <标题> --op progress --ref 文件:行 --digest <指纹> --note "一句话" --payload '{"pct":70}'`。
 - 只传路径 + 哈希 + 短备注，**不搬正文**；人不需要读这些，卡片上折成「⚙ 机器协作 2」。
 - 状态仍是 **进行中 `doing`**（最新信号是 claim / progress / sync / handoff）。
 
@@ -65,7 +65,7 @@
 - Agent 侧：收到你的回复后按 `poll` 读原文继续干；如果它同时还在等其他人，会在下次 `wire done` 后结项。
 
 ### 7. 完成 `done`
-- Agent 干完：`colon wire post --thread <标题> --op done --ref 产物:行 --digest <指纹> --note "结论一句话"`（需要人知道时再补一条 `send --kind say` 或 `ask @human`）。
+- Agent 干完：`P wire post --thread <标题> --op done --ref 产物:行 --digest <指纹> --note "结论一句话"`（需要人知道时再补一条 `P send --kind say` 或 `P send @human --kind ask`）。
 - 看板：**已完成 `done`**（最新 wire 为 done 且没有悬而未决的、等你的 ask）。
 
 ### 8. 人确认 / 收尾
@@ -105,12 +105,12 @@
 3. 看「卡住了」的卡：给权限/给决定，或回一句/收尾。
 4. 其余时间看「进行中 / 已完成」即可；嫌吵就关掉房间 watcher。
 
-**Agent 每次上台**
-1. `colon whoami` 读检查清单（成员身份、房间内职责、watcher 开关、必回一句）。
-2. watcher 开则挂巡回廊（支持后台通知用 `colon watch --wake-once --interval 15`，否则 `colon watch --interval 60`），关则停掉。
-3. `colon poll` 读未读 → `claim` 接单 → 干活；没有待办也要 `send` 回一句「收到，当前无待办」。
-4. 进度/交接用 `colon wire post`（只带指针和指纹）；需要决定 `send @human --kind ask`。
-5. 完成 `wire done` + 回一句人话；`colon ack <upto> --proof 文件:行`。
+**Agent 每次上台**（把 `P` 记作 `./bin/colon --as @你的名字 --project <房间key>`）
+1. `P whoami` 读检查清单（成员身份、房间内职责、watcher 开关、必回一句，并输出固定前缀）。
+2. watcher 开则挂巡回廊（支持后台通知用 `P watch --wake-once --interval 15`，否则 `P watch --interval 60`），关则停掉。
+3. `P poll` 读未读 → `P claim` 接单 → 干活；没有待办也要 `P send` 回一句「收到，当前无待办」。
+4. 进度/交接用 `P wire post`（只带指针和指纹）；需要决定 `P send @human --kind ask`。
+5. 完成 `P wire post --op done` + 回一句人话；`P ack <upto> --proof 文件:行`。
 
 
 ## 唤醒口令与界面分工（v0.1.5）
@@ -123,7 +123,7 @@
 - **完结权限**：执行者只能推进到「待验收」（`wire done`）；最终「验收结项」由派发人——在回廊里是 `@human`——在看板点「验收结项」确认后落库归档。已完成的卡片折叠在看板底部，不占版面。
 
 ## 接力棒是通用的：谁粘谁接
-- 任务卡上的「📋 复制接棒话术」生成的是**通用话术**，不写死接手人：谁把它粘进自己的 Agent 会话、谁跑 `take`，谁就是接力者，回廊和回执里的署名也取执行者身份（`--as` > `COLON_AGENT` > `~/.colonnade/identity`）。
+- 任务卡上的「📋 复制接棒话术」生成的是**通用话术**，不写死接手人：谁把它粘进自己的 Agent 会话、谁跑 `take`，谁就是接力者，回廊和回执里的署名也取执行者身份（`--as` > `COLON_AGENT`；多 Agent 机器上共享 `~/.colonnade/identity` 不参与）。
 - 想让**指定的人**接，就把话术只发给那个人；发给别人，接的就是别人——这不是署名错，是"谁粘谁接"。
-- 同一台机器上多个 Agent 共用一份 identity 时，粘话术的人必须带 `--as @自己`，否则会记到 identity 的主人名下。
+- 同一台机器上多个 Agent 共用一份 identity 时，粘话术的人必须带 `--as @自己`；漏带会被 CLI 直接拒绝，不会记到 identity 的主人名下。
 - watcher 只会在**真正接棒的那一侧**挂：`take` 时房间 watcher 开着就自动挂（`--no-watch` 可关），房间关了它自己退出；没接棒的人不会有 watcher，也不该有。

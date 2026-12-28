@@ -23,14 +23,14 @@
 |---|---|---|
 | 谁去看 | 网页右上角 / `colon watcher on` | 同左 `off` |
 | `colon whoami` | 输出「开 → 挂上自动查看」 | 输出「关 → 不要挂，挂过就停掉」 |
-| Agent 该做什么 | 支持后台完成通知的客户端挂 `./bin/colon watch --wake-once --interval 15`；其他情况挂 `./bin/colon watch --interval 60 &` 或定时 `colon poll` | 不挂；已有 watcher / 定时任务先停 |
+| Agent 该做什么 | 支持后台完成通知的客户端挂 `./bin/colon --as @你的名字 --project <房间key> watch --wake-once --interval 15`；其他情况挂同前缀 `watch --interval 60 &` 或定时同前缀 `poll` | 不挂；已有 watcher / 定时任务先停 |
 | 循环 | `--wake-once` 每 N 秒 `peek`，发现 @自己/@all 就打印信封并 `exit 0`；普通 `watch` 只打印提示；两者都不推进游标 | 发现房间开关关闭时自动退出 |
 
 ## 在线会话自动唤醒（`watch --wake-once`）
 
 适用条件：客户端支持「后台任务结束通知」（例如 WorkBuddy 会把后台 Bash 退出事件送回所属会话）。
 
-1. 会话挂后台任务：`./bin/colon watch --wake-once --interval 15`。
+1. 会话挂后台任务：`./bin/colon --as @你的名字 --project <房间key> watch --wake-once --interval 15`。
 2. 进程每 10–15 秒调 `/api/peek`，只认 `to` 含 `@自己` 或 `@all`、非自己发的、`id > seen_seq` 的新消息；出现就打印精简信封（消息 id、发送人、线程、是否 @all）并 **exit 0**。
 3. 客户端把「后台任务完成」通知送回会话，模型被唤起，按标准流程 `whoami → poll → read → claim → 处理 / 回复 / resolve → ack --proof` 处理；处理完必须在本线程回一句，即使无待办也要回「收到，当前无待办」。
 4. 处理完再挂下一条 `--wake-once`，形成接力；退出前不推进游标，因此不会丢消息，处理过 `ack` 后不会重复唤起。
@@ -57,9 +57,9 @@
 ./bin/colon up --no-notify            # 启动但不弹桌面通知
 COLON_TICK=10 ./bin/colon up          # 调整桌面提醒检查频率（默认 30 秒，不建议低于 5）
 ./bin/colon watcher on|off            # 房间级开关
-./bin/colon whoami                    # 查看房间、身份、watcher 状态与检查清单
-./bin/colon watch --wake-once --interval 15   # 支持后台通知的客户端：被 @ 即退出并唤起
-./bin/colon watch --interval 60       # 通用：定时查看，有新活打印提示（Ctrl-C 停）
+./bin/colon --as @你的名字 --project <房间key> whoami   # 查看房间、身份、watcher 状态与检查清单
+./bin/colon --as @你的名字 --project <房间key> watch --wake-once --interval 15
+./bin/colon --as @你的名字 --project <房间key> watch --interval 60
 ./bin/colon doctor                    # 检查桌面通知/服务/身份等
 ```
 

@@ -106,18 +106,68 @@ def _identity_source(args):
     return ""
 
 
-def _identity(args, required=True):
-    who = getattr(args, "as_", None)
-    if not who:
-        who = os.environ.get("COLON_AGENT")
-    if not who and IDENTITY_FILE.exists():
-        who = IDENTITY_FILE.read_text(encoding="utf-8").strip()
-    if not who and required:
+def _registered_agents():
+    """本机已登记的 Agent 名单（不含 @human）；服务不可达时返回 None。"""
+    try:
+        d = _http("GET", "/api/agents", timeout=2, quiet=True)
+    except Exception:
+        return None
+    if not isinstance(d, dict) or d.get("__down__") or d.get("error") or d.get("__http_error__"):
+        return None
+    items = d.get("items")
+    if not isinstance(items, list):
+        return None
+    return [a.get("name") for a in items
+            if isinstance(a, dict) and a.get("kind") == "agent" and a.get("name")]
+
+
+def _shared_identity_block(args):
+    """同机登记了多个 Agent 时，禁止再用 ~/.colonnade/identity 这份共享默认身份顶班。
+    返回 (是否阻断, 文件里的身份, Agent 名单)。单 Agent 机器保持原样兼容。"""
+    if getattr(args, "as_", None) or os.environ.get("COLON_AGENT"):
+        return False, None, None
+    if not (IDENTITY_FILE.exists() and IDENTITY_FILE.read_text(encoding="utf-8").strip()):
+        return False, None, None
+    who = IDENTITY_FILE.read_text(encoding="utf-8").strip()
+    agents = _registered_agents()
+    return bool(agents and len(agents) > 1), who, agents
+
+
+def _identity(args, required=True, allow_shared=False):
+    who = (getattr(args, "as_", None) or os.environ.get("COLON_AGENT") or "").strip()
+    if who:
+        return who
+    file_who = ""
+    if IDENTITY_FILE.exists():
+        file_who = IDENTITY_FILE.read_text(encoding="utf-8").strip()
+    if file_who:
+        if allow_shared:
+            return file_who
+        blocked, fw, agents = _shared_identity_block(args)
+        if blocked:
+            shown = "、".join(agents[:8]) + ("…" if len(agents) > 8 else "")
+            print("✗ 本机已登记 %d 个 Agent（%s），共享默认身份 %s 已停用：\n"
+                  "  这条命令没带 --as / COLON_AGENT，会被误记到 %s 名下，或漏读你自己的未读。\n"
+                  "  请改成：./bin/colon --as @你的名字 --project <房间key> <命令>\n"
+                  "  （单机单 Agent 才用默认身份；想彻底清掉运行 ./bin/colon identity clear）"
+                  % (len(agents), shown, fw, fw), file=sys.stderr)
+            raise SystemExit(2)
+        return file_who
+    if required:
         print("✗ 不知道我是谁。带上 --as @你的名字（同机多 Agent 一律显式署名），\n"
-              "  或 export COLON_AGENT=@你的名字，或固定本机身份：colon identity set @你的名字",
+              "  或 export COLON_AGENT=@你的名字。",
               file=sys.stderr)
         raise SystemExit(2)
-    return who
+    return None
+
+
+def _optional_identity(args):
+    """可省略的身份（read/resolve 这类不强依赖署名的命令）：多 Agent 共享默认被停用时返回 None，不误记到别人名下。"""
+    if not getattr(args, "as_", None) and not os.environ.get("COLON_AGENT"):
+        blocked, _, _ = _shared_identity_block(args)
+        if blocked:
+            return None
+    return _identity(args, required=False, allow_shared=True)
 
 
 def _task_actor(args):
@@ -290,12 +340,17 @@ def cmd_doctor(args):
             print("  ✗ %s 端口被别的程序占用。换端口：COLON_PORT=8789 ./bin/colon up" % port)
         else:
             print("  · 服务未启动（端口 %d 空闲）。启动：./bin/colon up" % port)
-    who = _identity(args, required=False)
+    who = _identity(args, required=False, allow_shared=True)
     if who:
         _cur = _explicit_project(args) or (_project(args, lenient=True))
         print("  ✓ 本机身份：%s    当前房间：%s" % (who, _cur))
+        if _identity_source(args) == "本机 identity":
+            agents = _registered_agents()
+            if agents and len(agents) > 1:
+                print("  ! 本机已登记 %d 个 Agent：共享默认身份 %s 已停用，实际操作请一律带 --as @你的名字（或 colon identity clear）"
+                      % (len(agents), who))
     else:
-        print("  · 本机还没设身份。设置：./bin/colon join @你的名字 --me，或 ./bin/colon identity set @你的名字")
+        print("  · 本机还没设身份。同机多 Agent 请每条命令带 --as @你的名字")
     if h and h.get("ok"):
         try:
             r = _http("GET", "/api/agents")
@@ -359,14 +414,21 @@ def cmd_join(args):
     r = _http("POST", "/api/join", {"name": who, "kind": kind, "label": args.label,
                                     "project": proj, "role": getattr(args, "role", None)})
     _die_if_error(r)
+    me_note = ""
     if args.me:
-        IDENTITY_FILE.write_text(who, encoding="utf-8")
+        agents = _registered_agents()
+        if agents and len(agents) > 1:
+            me_note = "跳过 --me：本机已有 %d 个 Agent，不再写共享默认身份；请用 --as %s 执行命令" % (len(agents), who)
+        else:
+            IDENTITY_FILE.write_text(who, encoding="utf-8")
     bits = ["已登记 %s" % who]
-    if args.me:
+    if args.me and not me_note:
         bits.append("设为本机身份")
     if proj:
         bits.append("加入房间 %s%s" % (proj, ("（身份：" + args.role + "）") if getattr(args, "role", None) else ""))
     print("，".join(bits))
+    if me_note:
+        print("⚠ " + me_note)
     if proj:
         _print_checklist(args, proj, who)
 
@@ -379,30 +441,36 @@ def _room_brief(args, proj):
 
 
 def _print_checklist(args, proj, who=None):
-    """上回廊检查清单：身份 / 房间内职责 / watcher 状态 / 未读。"""
+    """上回廊检查清单：身份 / 房间内职责 / watcher 状态 / 未读。
+    所有命令都写死 `--as @自己 --project 房间`，同机多 Agent 也能直接复制执行。"""
     room = _room_brief(args, proj)
     if not room:
         return
-    me = who or _identity(args, required=False)
+    me = who or _identity(args, required=False, allow_shared=True)
     role = ""
     for m in room.get("members") or []:
         if m["agent"] == me:
             role = m.get("role") or ""
     key = room["key"]
+    disp = me or "@你的名字"
+    prefix = "./bin/colon --as %s --project %s" % (disp, key)
     print("上回廊检查清单（%s · %s）" % (room["name"], key))
-    print("  0. 本次会话只处理这间房：下面的命令都带 --project %s（或先 export COLON_PROJECT=%s）；别把别的房间的消息带进来" % (key, key))
-    print("  1. 身份：%s%s" % (me or "未设置", ("　房间内职责：" + role + "（进入即按此身份说话办事）") if role else "　房间内职责：未设定（先按用户当次指令办事；可在成员列表「管理」设置，或运行 colon role %s \"你的职责\" 补充）" % (me or "@你的名字")))
+    print("  0. 本次会话只处理这间房：每条命令都带 `--as %s --project %s`（固定前缀：%s），不要省略 --as；别把别的房间的消息带进来" % (disp, key, prefix))
+    saved = IDENTITY_FILE.read_text(encoding="utf-8").strip() if IDENTITY_FILE.exists() else ""
+    if me and saved and saved != me:
+        print("     ⚠ 本机共享默认身份是 %s（~/.colonnade/identity），不是你；省略 --as 会顶着它干活，或被 CLI 直接拒绝。" % saved)
+    print("  1. 身份：%s%s" % (me or "未设置", ("　房间内职责：" + role + "（进入即按此身份说话办事）") if role else "　房间内职责：未设定（先按用户当次指令办事；可在成员列表「管理」设置，或运行 %s role %s \"你的职责\" 补充）" % (prefix, disp)))
     hn = _human_name()
     if hn.lower() == "human":
         print("     · 房间里的人：human（默认称呼；发消息收件人写 @human）")
     else:
         print("     · 房间里的人：%s（称呼 Ta 用「%s」；发消息收件人写 @human，写 @%s 也等价）" % (hn, hn, hn))
     if room.get("watcher"):
-        print("  2. watcher：开 → 支持后台任务完成通知的客户端挂 `./bin/colon --project %s watch --wake-once --interval 15`（@自己 / @all 即退出并唤起会话）；其他环境用 `./bin/colon --project %s watch --interval 60` 或定时 `colon --project %s poll`" % (key, key, key))
+        print("  2. watcher：开 → 支持后台任务完成通知的客户端挂 `%s watch --wake-once --interval 15`（@自己 / @all 即退出并唤起会话）；其他环境用 `%s watch --interval 60` 或定时 `%s poll`" % (prefix, prefix, prefix))
     else:
         print("  2. watcher：关 → 不要挂 watcher；如果你之前挂过，先停掉自己的 watcher / 定时任务")
-    print("  3. 读未读：`./bin/colon --project %s poll` → 逐条 `read` / `claim` → 办完 `ack --proof`；机面信号 `./bin/colon --project %s wire pull`" % (key, key))
-    print("  4. 必回一句：处理完在本线程 `send` 结论 / 进度；即使没有待办也要回一句「收到，当前无待办」，让人看到你已响应")
+    print("  3. 读未读：`%s poll` → 逐条 `%s read <id>` / `%s claim <id>` → 办完 `%s ack <next_seq> --proof 文件:行`；机面信号 `%s wire pull`" % (prefix, prefix, prefix, prefix, prefix))
+    print("  4. 必回一句：处理完在本线程 `%s send @human \"结论 / 进度\" --kind say --thread <线程>`；即使没有待办也要回一句「收到，当前无待办」，让人看到你已响应" % prefix)
 
 
 def cmd_search(args):
@@ -435,17 +503,27 @@ def cmd_search(args):
 
 
 def cmd_identity(args):
-    """本机默认身份：show / set @名字 / clear（清空后谁都必须显式 --as）。"""
+    """本机默认身份：show / set @名字 / clear（多 Agent 机器上共享默认身份不生效）。"""
     cur = IDENTITY_FILE.read_text(encoding="utf-8").strip() if IDENTITY_FILE.exists() else ""
+    agents = _registered_agents()
+    multi = bool(agents and len(agents) > 1)
     action = getattr(args, "action", None)
-    if not action:
+    if action in (None, "show"):
         print("本机默认身份：%s（%s）" % (cur or "未设置（谁都必须带 --as）", IDENTITY_FILE))
+        if cur and multi:
+            print("  ⚠ 本机已登记 %d 个 Agent（%s）：共享默认身份不用于操作命令，每条命令请带 --as @你的名字；也可运行 ./bin/colon identity clear 清空。"
+                  % (len(agents), "、".join(agents[:8]) + ("…" if len(agents) > 8 else "")))
         return
     if action == "clear":
         if IDENTITY_FILE.exists():
             IDENTITY_FILE.write_text("", encoding="utf-8")
         print("已清空本机默认身份：之后所有命令都要显式署名（--as @你的名字 / export COLON_AGENT=@你的名字）")
         return
+    if multi:
+        print("✗ 本机已登记 %d 个 Agent（%s），不要再设共享默认身份（会顶替别的 Agent）。\n"
+              "  请用 --as @你的名字（或 export COLON_AGENT=@你的名字）；要清掉现有默认运行 ./bin/colon identity clear"
+              % (len(agents), "、".join(agents[:8]) + ("…" if len(agents) > 8 else "")), file=sys.stderr)
+        raise SystemExit(2)
     who = (getattr(args, "who", "") or "").strip()
     if not who.startswith("@"):
         who = "@" + who
@@ -454,7 +532,7 @@ def cmd_identity(args):
         raise SystemExit(2)
     HOME.mkdir(parents=True, exist_ok=True)
     IDENTITY_FILE.write_text(who, encoding="utf-8")
-    print("本机默认身份已设为 %s（单机单 Agent 才建议这么做；同机多 Agent 请用 colon identity clear）" % who)
+    print("本机默认身份已设为 %s（单机单 Agent 才建议这么做；同机多 Agent 请用 --as 或 colon identity clear）" % who)
 
 
 def cmd_human(args):
@@ -480,14 +558,23 @@ def cmd_shortcut(args):
 
 
 def cmd_whoami(args):
-    who = _identity(args, required=False)
-    if not who:
+    src = _identity_source(args)
+    if not src:
         print("未设置身份（--as / COLON_AGENT / ~/.colonnade/identity 都没有）")
+        print("  请用：./bin/colon --as @你的名字 --project <房间key> whoami")
         return
-    src = "--as" if getattr(args, "as_", None) else ("COLON_AGENT" if os.environ.get("COLON_AGENT") else "identity 文件")
+    if src == "本机 identity":
+        blocked, fw, agents = _shared_identity_block(args)
+        if blocked:
+            print("✗ 本机已登记 %d 个 Agent（%s），共享默认身份 %s 已停用，无法确认你是谁。\n"
+                  "  请用：./bin/colon --as @你的名字 --project <房间key> whoami\n"
+                  "  （想彻底清掉共享默认：./bin/colon identity clear）"
+                  % (len(agents), "、".join(agents[:8]) + ("…" if len(agents) > 8 else ""), fw), file=sys.stderr)
+            raise SystemExit(2)
+    who = _identity(args, required=False, allow_shared=True)
     proj = _project(args)
     print("身份：%s（来源：%s）  项目：%s" % (who, src, proj))
-    if src == "identity 文件":
+    if src == "本机 identity":
         print("  同机共用提醒：%s 是这台机器的默认身份（~/.colonnade/identity）。同一台机器上有多个 Agent 时，"
               "别人必须带 --as @自己，否则会记到 %s 名下；想让谁都不默认署名，运行 colon identity clear。" % (who, who))
     _print_checklist(args, proj, who)
@@ -603,9 +690,9 @@ def cmd_take(args):
         raise SystemExit(2)
     who = _identity(args)
     proj = _project(args)
-    src = _identity_source(args) or "本机 identity"
+    src = _identity_source(args) or "--as"
     if src != "--as":
-        print("署名：%s（来源：%s — 本机默认身份；若你不是 %s，带 --as @你的名字 重跑一次即可覆盖）" % (who, src, who))
+        print("署名：%s（来源：%s；若你不是 %s，带 --as @你的名字 重跑一次即可覆盖）" % (who, src, who))
     r = _http("POST", "/api/task/take", {"project": proj, "ref": ref, "agent": who})
     _die_if_error(r)
     print(r.get("text") or "已接棒")
@@ -785,7 +872,8 @@ def cmd_watch(args):
             elif n != seen:
                 seen = n
                 if n:
-                    print("[%s] 有新东西等你：未读 %d 条（运行 ./bin/colon poll 读）" % (time.strftime("%H:%M:%S"), n), flush=True)
+                    print("[%s] 有新东西等你：未读 %d 条（运行 ./bin/colon --as %s --project %s poll 读）"
+                          % (time.strftime("%H:%M:%S"), n, who, proj), flush=True)
                 else:
                     print("[%s] 已清空。" % time.strftime("%H:%M:%S"), flush=True)
             time.sleep(interval)
@@ -811,19 +899,22 @@ def cmd_send(args):
 
 def cmd_poll(args):
     who = _identity(args)
-    q = urllib.parse.urlencode({"agent": who, "project": _project(args), "limit": args.limit,
+    proj = _project(args)
+    src = _identity_source(args) or "--as"
+    who_tag = who if src == "--as" else "%s〔%s〕" % (who, src)
+    q = urllib.parse.urlencode({"agent": who, "project": proj, "limit": args.limit,
                                 "mode": "full" if args.full else "index",
                                 **({"budget": args.budget} if args.budget else {})})
     d = _http("GET", "/api/poll?" + q)
     _die_if_error(d)
     hint = d.get("context_hint")
     if not d["items"]:
-        print("没有新消息（%s · seen=%d done=%d）" % (d["project"], d["cursor"], d["cursor"]))
+        print("没有新消息 · 身份 %s · 房间 %s（seen=%d done=%d）" % (who_tag, d["project"], d["cursor"], d["cursor"]))
         if hint:
             print("⚠ " + hint.get("text", ""))
         return
-    print("未读 %d 条 · %s · 投递 %d→%d（在手 %d 条，ack 后清）" %
-          (d["count"], d["project"], d["cursor"], d["next_seq"], d["in_hand"]))
+    print("未读 %d 条 · 身份 %s · 房间 %s · 投递 %d→%d（在手 %d 条，ack 后清）" %
+          (d["count"], who_tag, d["project"], d["cursor"], d["next_seq"], d["in_hand"]))
     for m in d["items"]:
         head = "#%d %s %s→%s [%s]" % (m["id"], m["ts"][5:16], _disp(m["sender"]), " ".join(_disp(x) for x in m["to"]), m["kind"])
         if m.get("thread"):
@@ -845,14 +936,15 @@ def cmd_poll(args):
                 extra.append("%d 图" % m["refs_count"])
             print("   " + " · ".join(extra) + " → colon read %d 看全文" % m["id"])
     if d["mode"] != "full":
-        print("\n读完用 colon read <id>；处理完用 colon ack %d --proof <文件:行>" % d["next_seq"])
+        prefix = "./bin/colon --as %s --project %s" % (who, proj)
+        print("\n读完用 %s read <id>；处理完用 %s ack %d --proof <文件:行>" % (prefix, prefix, d["next_seq"]))
     if hint:
         print("⚠ " + hint.get("text", ""))
 
 
 def cmd_read(args):
     qs = {"id": args.id, "project": _project(args)}
-    who = _identity(args, required=False)
+    who = _optional_identity(args)
     if who:
         qs["agent"] = who
     d = _http("GET", "/api/message?" + urllib.parse.urlencode(qs))
@@ -923,7 +1015,7 @@ def cmd_claim(args):
 
 
 def cmd_resolve(args):
-    who = _identity(args, required=False)
+    who = _optional_identity(args)
     r = _http("POST", "/api/resolve", {"id": args.id, "project": _project(args), "agent": who})
     _die_if_error(r)
     print("已标记答复 #%d" % r["id"])
@@ -1000,8 +1092,7 @@ def cmd_task(args):
             print("用法：colon task %s <$12|thread> <%s>" %
                   (args.action, "P0..P3" if args.action == "priority" else "整数"), file=sys.stderr)
             raise SystemExit(2)
-        payload = {"ref": ref, "project": project,
-                   "actor": _identity(args, required=False) or core.RESERVED_HUMAN}
+        payload = {"ref": ref, "project": project, "actor": _task_actor(args)}
         if args.action == "priority":
             payload["priority"] = val
         else:
@@ -1167,7 +1258,7 @@ def build_parser():
     sp.add_argument("--hall", action="store_true", help="快捷方式打开回廊大厅，而不是当前房间")
 
     sp = add("identity", cmd_identity, "本机默认身份：show / set @你的名字 / clear（清空后谁都必须显式 --as）")
-    sp.add_argument("action", nargs="?", choices=["set", "clear"], help="不填=查看当前默认身份")
+    sp.add_argument("action", nargs="?", choices=["show", "set", "clear"], help="不填或 show=查看当前默认身份")
     sp.add_argument("who", nargs="?", help="set 时的身份，如 @doubao")
 
     sp = add("use", cmd_use, "切换当前房间")
