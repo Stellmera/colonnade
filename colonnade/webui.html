@@ -552,6 +552,31 @@
   .set-about-row code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
   .set-about-row a{color:var(--accent-2);font-weight:600;text-decoration:none}
   .set-about-row a:hover{text-decoration:underline}
+  .set-about-link{border:0;background:transparent;padding:0;font:inherit;font-size:12.5px;color:var(--accent-2);font-weight:600;cursor:pointer}
+  .set-about-link:hover{text-decoration:underline}
+  /* 反馈页 */
+  .fb-form{display:flex;flex-direction:column;gap:12px}
+  .fb-top{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px}
+  .fb-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .fb-field>label,.fb-field>span{font-size:12px;font-weight:600;color:var(--ink-2)}
+  .fb-field select,.fb-field input[type=text]{height:36px;width:100%;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+  .fb-field select:focus,.fb-field input[type=text]:focus,.fb-body-wrap textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,122,99,.16)}
+  .fb-body-wrap{position:relative}
+  .fb-body-wrap textarea{display:block;width:100%;min-height:170px;resize:vertical;padding:11px 12px 26px;border:1px solid var(--line-strong);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;line-height:1.7}
+  .fb-body-wrap textarea::placeholder{color:var(--faint)}
+  .fb-count{position:absolute;right:12px;bottom:8px;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;pointer-events:none}
+  .fb-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fb-actions .btn{height:36px;padding:0 18px;font-size:12.5px}
+  .fb-actions .btn[disabled]{opacity:.55;cursor:default}
+  .fb-status{font-size:12px;color:var(--muted);line-height:1.5;min-width:0}
+  .fb-status.ok{color:var(--accent-2);font-weight:600}
+  .fb-status.err{color:var(--danger)}
+  .fb-fallback{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+  .fb-fallback[hidden]{display:none}
+  .fb-fallback .btn{height:30px;padding:0 12px;font-size:12px;text-decoration:none}
+  .fb-note{margin-top:2px}
+  .fb-note a{color:var(--accent-2);font-weight:600;text-decoration:none}
+  .fb-note a:hover{text-decoration:underline}
   /* 存储页 */
   .set-scope-note{font-size:11.5px;line-height:1.7;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px}
   .set-st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
@@ -587,8 +612,9 @@
     .set-mark{width:24px;height:24px}
     .set-nav{flex-direction:row;flex:1;overflow-x:auto;overflow-y:hidden;gap:2px;min-width:0;padding-bottom:1px;scrollbar-width:none}
     .set-nav::-webkit-scrollbar{display:none}
-    .set-nav button{width:auto;height:32px;padding:0 10px;white-space:nowrap;font-size:12px}
-    .set-nav-about{margin-top:0;padding-top:0;border-top:0}
+    .set-nav button{width:auto;height:32px;padding:0 9px;white-space:nowrap;font-size:12px}
+    .set-nav button svg{display:none}
+    .set-nav-about{display:flex;flex-direction:row;align-items:center;gap:2px;margin-top:0;padding-top:0;border-top:0;flex-shrink:0}
     .set-pane-head{padding:16px 20px 8px;padding-right:54px}
     .set-pane-head p{max-width:none}
     .set-pane-body{padding:6px 20px 18px}
@@ -604,6 +630,7 @@
     .set-seg button{padding:0 9px}
     .set-ctl input[type=text]{width:140px}
     .set-st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .fb-top{grid-template-columns:1fr}
   }
 
   #lightbox{position:fixed;inset:0;background:rgba(10,31,27,.86);display:none;align-items:center;justify-content:center;z-index:50}
@@ -1751,6 +1778,7 @@ const SET_NAV_ICONS = {
   look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>',
   storage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
   desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-4 3v-4.5A3 3 0 0 1 4 14V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></svg>',
   about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'
 };
 function fmtBytes(n){
@@ -1818,7 +1846,8 @@ function openSettingsModal(){
   const home = s.home || '';
   const navMain = [['usage','使用习惯',SET_NAV_ICONS.usage],['notify','通知',SET_NAV_ICONS.notify],['look','外观',SET_NAV_ICONS.look],['storage','存储',SET_NAV_ICONS.storage],['desktop','桌面',SET_NAV_ICONS.desktop]]
     .map(([id,label,icon]) => `<button type="button" data-setpane="${id}" aria-controls="pane-${id}">${icon}<span>${label}</span></button>`).join('');
-  const navAbout = `<button type="button" data-setpane="about" aria-controls="pane-about">${SET_NAV_ICONS.about}<span>关于</span></button>`;
+  const navAbout = `<button type="button" data-setpane="feedback" aria-controls="pane-feedback">${SET_NAV_ICONS.feedback}<span>反馈与建议</span></button>` +
+    `<button type="button" data-setpane="about" aria-controls="pane-about">${SET_NAV_ICONS.about}<span>关于</span></button>`;
   openModal(`<div class="set-shell">
     <aside class="set-side">
       <div class="set-side-head"><span class="set-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 52V28a18 18 0 0 1 36 0v24h-9V28a9 9 0 0 0-18 0v24z" fill="#fff"/><path d="M24 52V28a8 8 0 0 1 16 0v24h-5V28a3 3 0 0 0-6 0v24z" fill="#0B7A63"/></svg></span><b id="setTitle">设置</b></div>
@@ -1917,6 +1946,42 @@ function openSettingsModal(){
             </div>
           </div>
         </section>
+        <section class="set-pane" id="pane-feedback" data-pane="feedback" aria-labelledby="setH-feedback">
+          <div class="set-pane-head"><h2 id="setH-feedback">反馈与建议</h2><p>需求、问题或想法都可以直接说。提交时自动带上「回廊」来源、版本与系统 / 浏览器信息，只在你点击发送时上传下面的内容，不读取你的房间、消息与任务数据。</p></div>
+          <div class="set-pane-body">
+            <div class="fb-form">
+              <div class="fb-top">
+                <div class="fb-field"><label for="fbType">类型</label>
+                  <select id="fbType">
+                    <option value="feature">功能需求</option>
+                    <option value="experience">体验建议</option>
+                    <option value="bug">问题反馈</option>
+                    <option value="other">其他</option>
+                  </select>
+                </div>
+                <div class="fb-field"><label for="fbContact">联系方式（选填）</label>
+                  <input type="text" id="fbContact" maxlength="200" placeholder="邮箱 / 微信，便于回访" autocomplete="off">
+                </div>
+              </div>
+              <div class="fb-field"><label for="fbBody">反馈内容</label>
+                <div class="fb-body-wrap">
+                  <textarea id="fbBody" maxlength="2000" placeholder="想提的需求、遇到的问题，或希望回廊变成什么样…"></textarea>
+                  <span class="fb-count" id="fbCount">0 / 2000</span>
+                </div>
+              </div>
+              <div class="fb-actions">
+                <button type="button" class="btn primary" id="fbSend">发送反馈</button>
+                <span class="fb-status" id="fbStatus" role="status" aria-live="polite"></span>
+              </div>
+              <div class="fb-fallback" id="fbFallback" hidden>
+                <span>没有发出去，可以复制内容或改用邮件：</span>
+                <button type="button" class="btn ghost" id="fbCopy">复制反馈内容</button>
+                <a class="btn ghost" id="fbMail" href="mailto:stellmera@qq.com">用邮件发送</a>
+              </div>
+            </div>
+            <div class="set-note fb-note" style="margin-top:14px">希望公开讨论的问题，也可以到 <a href="https://github.com/Stellmera/colonnade/issues" target="_blank" rel="noopener">GitHub Issues ↗</a> 留言。反馈内容只用于改进回廊。</div>
+          </div>
+        </section>
         <section class="set-pane" id="pane-about" data-pane="about" aria-labelledby="setH-about">
           <div class="set-pane-body">
             <div class="set-about-hero">
@@ -1960,7 +2025,7 @@ function openSettingsModal(){
                 <div class="set-about-row"><div class="k">数据目录</div><div class="v"><code>${esc(home || '—')}</code></div></div>
                 <div class="set-about-row"><div class="k">官网</div><div class="v"><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">colonnade.stellmera.com ↗</a></div></div>
                 <div class="set-about-row"><div class="k">GitHub</div><div class="v"><a href="https://github.com/Stellmera/colonnade" target="_blank" rel="noopener">github.com/Stellmera/colonnade ↗</a></div></div>
-                <div class="set-about-row"><div class="k">反馈</div><div class="v"><a href="https://github.com/Stellmera/colonnade/issues" target="_blank" rel="noopener">GitHub Issues ↗</a></div></div>
+                <div class="set-about-row"><div class="k">反馈</div><div class="v"><button type="button" class="set-about-link" id="aboutFeedbackLink" data-open-feedback>反馈与建议 →</button></div></div>
               </div>
             </div>
             <div class="set-note" style="margin:2px 2px 0">数据按房间隔离；删除房间仅清理该房间的消息、任务、图片及回廊生成的接棒单与日志，不影响项目目录和外部附件。</div>
@@ -2045,9 +2110,98 @@ function openSettingsModal(){
     scBtn.disabled = false; scBusy = false;
   };
 
-  const startPane = ['usage','notify','look','storage','desktop','about'].includes(state.settingsPane) ? state.settingsPane : 'usage';
+  initFeedbackPane();
+  const aboutFb = $('#aboutFeedbackLink'); if (aboutFb) aboutFb.onclick = () => showSettingsPane('feedback');
+
+  const startPane = ['usage','notify','look','storage','desktop','feedback','about'].includes(state.settingsPane) ? state.settingsPane : 'usage';
   showSettingsPane(startPane);
   if (startPane === 'usage') setTimeout(() => { const el = $('#setHumanName'); if (el && document.activeElement === document.body) el.focus(); }, 30);
+}
+
+function fbEnvText(){
+  const ua = navigator.userAgent || '';
+  const rawPlat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const plat = /Mac/i.test(rawPlat) ? 'macOS' : /Win/i.test(rawPlat) ? 'Windows' : /Linux/i.test(rawPlat) ? 'Linux' : rawPlat;
+  let br = '';
+  const major = m => String(m || '').split('.')[0];
+  if (/Edg\//.test(ua)) br = 'Edge ' + major((ua.match(/Edg\/([\d.]+)/) || [])[1]);
+  else if (/Firefox\//.test(ua)) br = 'Firefox ' + major((ua.match(/Firefox\/([\d.]+)/) || [])[1]);
+  else if (/Chrome\//.test(ua)) br = 'Chrome ' + major((ua.match(/Chrome\/([\d.]+)/) || [])[1]);
+  else if (/Safari\//.test(ua)) br = 'Safari ' + major((ua.match(/Version\/([\d.]+)/) || [])[1]);
+  return [plat, br.trim()].filter(Boolean).join(' · ').slice(0, 120);
+}
+function fbDraft(){
+  const typeEl = $('#fbType');
+  const typeLabel = typeEl && typeEl.selectedOptions && typeEl.selectedOptions[0] ? typeEl.selectedOptions[0].textContent : '其他';
+  const contactEl = $('#fbContact');
+  const bodyEl = $('#fbBody');
+  return {
+    type: typeEl ? typeEl.value : 'other',
+    typeLabel: typeLabel,
+    contact: contactEl ? contactEl.value.trim() : '',
+    body: bodyEl ? bodyEl.value.trim() : '',
+    ver: (state.settings && state.settings.version) || state.version || '',
+    envText: fbEnvText()
+  };
+}
+function initFeedbackPane(){
+  const body = $('#fbBody');
+  if (!body) return;
+  const count = $('#fbCount'), status = $('#fbStatus'), send = $('#fbSend'), contact = $('#fbContact'), fallback = $('#fbFallback'), copy = $('#fbCopy'), mail = $('#fbMail');
+  const setStatus = (msg, cls) => { if (!status) return; status.textContent = msg || ''; status.className = 'fb-status' + (cls ? ' ' + cls : ''); };
+  const upd = () => { if (count) count.textContent = body.value.length + ' / 2000'; };
+  const buildMail = () => {
+    const d = fbDraft();
+    const subject = '回廊反馈 · ' + d.typeLabel;
+    const lines = ['类型：' + d.typeLabel];
+    if (d.contact) lines.push('联系方式：' + d.contact);
+    lines.push('', d.body, '', '—', '来源：回廊' + (d.ver ? ' v' + d.ver : '') + (d.envText ? ' · ' + d.envText : ''));
+    const text = lines.join('\n');
+    if (mail) mail.href = 'mailto:stellmera@qq.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text);
+    if (copy) copy.dataset.draft = text;
+  };
+  body.addEventListener('input', () => {
+    upd();
+    if (status && status.classList.contains('err')) setStatus('');
+    if (fallback && !fallback.hidden) fallback.hidden = true;
+  });
+  if (contact) contact.addEventListener('input', () => { if (fallback && !fallback.hidden) { fallback.hidden = true; setStatus(''); } });
+  body.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); if (send) send.click(); } });
+  let sending = false;
+  if (send) send.onclick = async () => {
+    if (sending) return;
+    const content = body.value.trim();
+    if (!content) { setStatus('先写点内容再发送', 'err'); body.focus(); return; }
+    if (content.length > 2000) { setStatus('反馈内容最多 2000 字', 'err'); return; }
+    sending = true; send.disabled = true; send.textContent = '发送中…'; setStatus('正在发送…');
+    if (fallback) fallback.hidden = true;
+    const d = fbDraft();
+    let r;
+    try {
+      r = await post('/api/feedback', {type: d.type, content: content, contact: d.contact, os_version: d.envText});
+    } catch(_) { r = {error: '连不上回廊服务，确认回廊还开着再试。', code: 'network_error'}; }
+    sending = false; send.disabled = false; send.textContent = '发送反馈';
+    if (r && r.ok) {
+      const id = String(r.id || '').trim();
+      setStatus(id ? ('✓ 已收到，编号 ' + id) : '✓ 已收到，感谢反馈', 'ok');
+      toast(id ? ('反馈已发送，编号 ' + id) : '反馈已发送，感谢你的建议');
+      body.value = ''; if (contact) contact.value = ''; upd();
+      if (fallback) fallback.hidden = true;
+      return;
+    }
+    setStatus((r && r.error) ? r.error : '没发出去，请稍后再试。', 'err');
+    buildMail(); if (fallback) fallback.hidden = false;
+  };
+  if (copy) copy.onclick = async () => {
+    buildMail();
+    const text = copy.dataset.draft || '';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+      else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      toast('反馈内容已复制');
+    } catch(_) { toast('复制失败，请手动选中复制'); }
+  };
+  upd();
 }
 
 function showSettingsPane(name){

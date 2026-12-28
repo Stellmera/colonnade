@@ -47,7 +47,8 @@ class AboutPaneV0139Test(unittest.TestCase):
         self.assertIn("mailto:custom@stellmera.com", self.about)
         self.assertIn("需求定制", self.about)
         for token in ("版本", "数据目录", "colonnade.stellmera.com", "github.com/Stellmera/colonnade",
-                      "github.com/Stellmera/colonnade/issues", "${esc(ver)}", "${esc(home || '—')}"):
+                      "id=\"aboutFeedbackLink\"", "data-open-feedback", "反馈与建议 →",
+                      "${esc(ver)}", "${esc(home || '—')}"):
             self.assertIn(token, self.about)
 
     def test_about_product_cards_use_safe_external_links(self):

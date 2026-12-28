@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import __version__, core, shortcut, storage
+from . import __version__, core, feedback, shortcut, storage
 
 BASE = Path(__file__).resolve().parent
 MAX_UPLOAD = core.UPLOAD_MAX_BYTES
@@ -358,6 +358,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path == "/api/settings":
                 return self._json(core.update_settings(b))
+            if u.path == "/api/feedback":
+                r = feedback.submit(b)
+                if r.get("ok"):
+                    return self._json(r)
+                code = {"empty_content": 422, "too_long": 422, "bad_request": 422,
+                        "rate_limited": 429}.get(r.get("code"), 502)
+                return self._json(r, code)
             if u.path == "/api/storage/clean":
                 return self._json(storage.clean_safe(
                     older_than_days=b.get("older_than_days"),
