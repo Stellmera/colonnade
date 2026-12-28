@@ -361,7 +361,7 @@
   .wline .sha{color:var(--faint)}
   .wline .nt{font-family:var(--sans);font-size:12px;color:var(--muted);width:100%}
   .reply{display:flex;gap:8px;align-items:flex-end;margin-top:8px}
-  .reply textarea{flex:1;min-height:40px;max-height:140px;resize:vertical}
+  .reply textarea{flex:1;min-height:40px;max-height:50vh;resize:vertical;overflow-y:auto}
   .reply .btn{height:38px;padding:0 15px}
   .empty{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:34px 20px;text-align:center;color:var(--muted);background:var(--card)}
   .empty b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
@@ -769,7 +769,7 @@ const state = {
   hall: null, room: null, data: null,
   messages: [], msgTotal: 0, hasMore: false, msgLimit: 50,
   filter: 'all', tab: 'tasks',
-  expanded: new Set(), autoShown: new Set(), drafts: {},
+  expanded: new Set(), autoShown: new Set(), drafts: {}, draftHeights: {},
   sig: '',
   mentions: new Set(),
   refs: [],
@@ -836,14 +836,21 @@ async function copyText(text){
   }
 }
 function isHall(){ return state.project === 'default'; }
-/* 任务展开：手风琴（同时最多开一个）；切出窗口时全部收起 */
+/* 任务展开：手风琴（同时最多开一个）；切出窗口时，输入框有内容的保留，空输入框的收起 */
 function expandOnly(thread){
   state.expanded.clear();
   if (thread) state.expanded.add(thread);
 }
+function taskDraftHasContent(thread){
+  return !!(String(state.drafts[thread] || '').trim()) || ((state.taskRefs[thread] || []).length > 0);
+}
 function collapseExpanded(){
   if (!state.expanded.size) return;
-  state.expanded.clear();
+  let changed = false;
+  state.expanded.forEach(th => {
+    if (!taskDraftHasContent(th)) { state.expanded.delete(th); changed = true; }
+  });
+  if (!changed) return;
   if (state.data) render(true);
 }
 
@@ -851,6 +858,7 @@ function collapseExpanded(){
 function setProject(key, pending){
   state.pending = pending || null;
   state.project = key; localStorage.setItem('colon.project', key);
+  state.draftHeights = {};
   history.replaceState(null, '', key === 'default' ? location.pathname : ('?project=' + encodeURIComponent(key)));
   state.filter = 'all'; state.tab = 'tasks'; state.expanded.clear(); state.autoShown = new Set(); state.sig = '';
   state.messages = []; state.msgLimit = 50; state.mentions.clear(); state.refs = []; state.taskRefs = {}; state.mpOpen = false;
@@ -1013,7 +1021,7 @@ async function loadRoomData(){
   if (!d.error) {
     state.data = d; state.sortMode = d.sort || sort;
     // 待你决策：每条只自动展开一次（最上面那条），且当前没有别的展开项时才展开；
-    // 用户手动收起 / 切出窗口全收之后，轮询不再把它弹回来。设置里可关掉自动展开。
+    // 用户手动收起 / 切出窗口空输入框收起之后，轮询不再把它弹回来。设置里可关掉自动展开。
     if (state.settings.auto_expand !== false) {
       const fresh = d.tasks.filter(t => t.status === 'waiting' && !state.autoShown.has(t.thread));
       fresh.forEach(t => state.autoShown.add(t.thread));
@@ -1259,7 +1267,7 @@ function taskHtml(t){
       ${taskRefsHtml(t.thread)}
       ${ctxDetail}
       <div class="reply">
-        <textarea data-draft="${esc(t.thread)}" data-mention="1" placeholder="${t.status === 'waiting' ? '填写决策意见（可直接粘贴截图；不 @ 任何人时作为公共信息）；输入 @ 可提醒成员，在线 Agent 会自动上回廊查看' : '补充说明或反馈（可直接粘贴截图；不 @ 任何人时作为公共信息）；输入 @ 可提醒成员，在线 Agent 会自动上回廊查看'}">${esc(state.drafts[t.thread] || '')}</textarea>
+        <textarea rows="1" data-draft="${esc(t.thread)}" data-mention="1" placeholder="${t.status === 'waiting' ? '填写决策意见（可直接粘贴截图；不 @ 任何人时作为公共信息）；输入 @ 可提醒成员，在线 Agent 会自动上回廊查看' : '补充说明或反馈（可直接粘贴截图；不 @ 任何人时作为公共信息）；输入 @ 可提醒成员，在线 Agent 会自动上回廊查看'}">${esc(state.drafts[t.thread] || '')}</textarea>
         <button class="btn primary" data-act="reply" data-t="${esc(t.thread)}">发回去</button>
       </div>
       <div class="blk" style="display:flex;align-items:center;gap:8px;margin:12px 0 6px"><h4 style="margin:0">进度可视化 · 对话与结论</h4><button class="mreply" style="margin-left:auto" data-act="thread" data-t="${esc(t.thread)}">在房间记录中查看本线程 →</button></div>
@@ -1304,6 +1312,7 @@ function render(force){
       (list.length ? list.map(taskHtml).join('') : '<div class="empty"><b>该状态下暂无任务</b>点击上方状态可查看全部</div>');
   }
   $('#tasks').innerHTML = html;
+  initTaskDraftInputs();
   const df = $('#btnDoneFold'); if (df) df.onclick = () => { state.showDone = !state.showDone; render(true); };
 }
 
@@ -1378,7 +1387,9 @@ function insertMentionText(agent){
   const p = ta.selectionStart != null ? ta.selectionStart : ta.value.length;
   ta.value = ta.value.slice(0, p) + text + ta.value.slice(ta.selectionEnd != null ? ta.selectionEnd : p);
   const np = p + text.length; ta.selectionStart = ta.selectionEnd = np;
-  syncDraftFromEl(ta); closeMention(); ta.focus(); if (ta.id === 'cInput') autoGrow(ta);
+  syncDraftFromEl(ta); closeMention(); ta.focus();
+  if (ta.id === 'cInput') autoGrow(ta);
+  else if (ta.dataset.draft) autoGrowTask(ta);
 }
 function syncMentionInput(ta){
   if (!ta) return;
@@ -1468,6 +1479,54 @@ async function uploadTaskImage(thread, file){
   } catch(e){ toast('图片上传失败'); }
 }
 function autoGrow(ta){ ta.style.height = 'auto'; ta.style.height = Math.min(180, Math.max(66, ta.scrollHeight)) + 'px'; }
+/* 任务卡回复框：随内容自动长高，自动上限为视口 20%；手动拖拽可到视口 50% */
+const TASK_MIN_H = 40;
+const TASK_AUTO_RATIO = 0.20;
+const TASK_MANUAL_RATIO = 0.50;
+function taskAutoMaxH(){ return Math.max(TASK_MIN_H, Math.round((window.innerHeight || 800) * TASK_AUTO_RATIO)); }
+function taskManualMaxH(){ return Math.max(TASK_MIN_H, Math.round((window.innerHeight || 800) * TASK_MANUAL_RATIO)); }
+function autoGrowTask(ta){
+  if (!ta) return;
+  const thread = ta.dataset.draft || '';
+  const autoMax = taskAutoMaxH(), manualMax = taskManualMaxH();
+  ta.style.maxHeight = manualMax + 'px';
+  const manual = Number((state.draftHeights && state.draftHeights[thread]) || 0);
+  if (manual > 0) {
+    const h = Math.max(TASK_MIN_H, Math.min(manualMax, manual));
+    ta.style.height = h + 'px';
+    ta.style.overflowY = ta.scrollHeight > h + 1 ? 'auto' : 'hidden';
+    ta._autoHeight = h;
+    return;
+  }
+  ta.style.height = 'auto';
+  const h = Math.max(TASK_MIN_H, Math.min(autoMax, ta.scrollHeight));
+  ta.style.height = h + 'px';
+  ta.style.overflowY = ta.scrollHeight > autoMax + 1 ? 'auto' : 'hidden';
+  ta._autoHeight = h;
+}
+function initTaskDraftInputs(){
+  document.querySelectorAll('#tasks textarea[data-draft]').forEach(ta => autoGrowTask(ta));
+}
+let _taskResize = null;
+document.addEventListener('pointerdown', e => {
+  const ta = e.target.closest && e.target.closest('textarea[data-draft]');
+  if (!ta) return;
+  const r = ta.getBoundingClientRect();
+  if (e.clientX >= r.right - 20 && e.clientY >= r.bottom - 20) _taskResize = ta;
+}, true);
+window.addEventListener('pointerup', () => {
+  if (!_taskResize) return;
+  const ta = _taskResize; _taskResize = null;
+  if (!ta.isConnected || !ta.dataset.draft) return;
+  const h0 = Math.round(ta.getBoundingClientRect().height);
+  if (Math.abs(h0 - Math.round(ta._autoHeight || 0)) <= 1) return;
+  const clamped = Math.max(TASK_MIN_H, Math.min(taskManualMaxH(), h0));
+  state.draftHeights[ta.dataset.draft] = clamped;
+  ta.style.height = clamped + 'px';
+  ta.style.overflowY = ta.scrollHeight > clamped + 1 ? 'auto' : 'hidden';
+  ta._autoHeight = clamped;
+});
+window.addEventListener('pointercancel', () => { _taskResize = null; });
 
 async function sendMessage(){
   const body = $('#cInput').value.trim();
@@ -1595,7 +1654,7 @@ function openSettingsModal(){
         <div class="fh">所有房间新进时的默认排序；在房间内点排序只记该房间，这里保存后会统一覆盖为新的默认。</div>
       </div>
       <div class="field chk"><input type="checkbox" id="setAutoExpand" ${s.auto_expand !== false ? 'checked' : ''}><label for="setAutoExpand" style="margin:0">「待你决策」自动展开</label></div>
-      <div class="set-hint">有新的待你决策任务时自动展开最上面一条；同一时间最多展开一个任务，点别的任务会自动收起当前这条，切出窗口再回来默认全部收起。</div>
+      <div class="set-hint">有新的待你决策任务时自动展开最上面一条；同一时间最多展开一个任务，点别的任务会自动收起当前这条，切出窗口时输入框有内容的保持展开、空输入框自动收起。</div>
       <div class="set-sec">提醒</div>
       <div class="field"><label>桌面通知</label>
         <div class="sort-seg set-sort" id="setNotifySeg" role="group" aria-label="桌面通知">${segBtns(NOTIFY_UI, curNotify, 'data-snotify')}</div>
@@ -2097,14 +2156,19 @@ document.addEventListener('click', async e => {
     const to = resolveTargets(body, [], []);
     const r = await post('/api/send', {sender:'@human', project: state.project, to, kind:'say', thread, body, refs});
     if (r.error) return toast(r.error);
-    state.drafts[thread] = ''; state.taskRefs[thread] = []; if (ta) ta.value = '';
+    state.drafts[thread] = ''; state.taskRefs[thread] = []; delete state.draftHeights[thread]; if (ta) ta.value = '';
     closeMention(); updateToHint();
     toast(to.length ? '已发送给 ' + to.join(' ') : '已作为公共信息发送'); await loadAll(true); return;
   }
 });
 document.addEventListener('input', e => {
   const ta = e.target.closest('textarea[data-draft]');
-  if (ta) state.drafts[ta.dataset.draft] = ta.value;
+  if (ta) {
+    const th = ta.dataset.draft;
+    state.drafts[th] = ta.value;
+    if (!ta.value.trim()) delete state.draftHeights[th];
+    autoGrowTask(ta);
+  }
   const rt = e.target.closest('textarea[data-rdraft]');
   if (rt) state.msgDrafts[rt.dataset.rdraft] = rt.value;
   const mt = e.target.closest('textarea[data-mention]');
@@ -2439,9 +2503,16 @@ async function loadAll(force){
     $('#live').innerHTML = '<i></i>重连中…';
   }
 }
-// 窗口切出去（失焦 / 页面隐藏）就把展开的任务全部收起，回来是一屏干净列表
+// 窗口切出去（失焦 / 页面隐藏）：展开任务中，空输入框的自动收起；有内容的保留项目信息
 window.addEventListener('blur', collapseExpanded);
 document.addEventListener('visibilitychange', () => { if (document.hidden) collapseExpanded(); });
+window.addEventListener('resize', () => {
+  document.querySelectorAll('#tasks textarea[data-draft]').forEach(ta => {
+    const th = ta.dataset.draft;
+    if (state.draftHeights[th]) state.draftHeights[th] = Math.min(state.draftHeights[th], taskManualMaxH());
+    autoGrowTask(ta);
+  });
+});
 loadAll(true);
 setInterval(() => loadAll(false), 8000);
 </script>

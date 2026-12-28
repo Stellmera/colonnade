@@ -13,8 +13,12 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 _TMP = tempfile.mkdtemp(prefix="colonnade-test-")
 os.environ["COLON_DB"] = str(Path(_TMP) / "test.db")
+os.environ["COLON_HOME"] = _TMP
 
 from colonnade import core  # noqa: E402
+
+# 其他测试模块可能已先导入 core；强制把 HOME 也指向隔离目录，避免接棒单写进 ~/.colonnade
+core.HOME = Path(_TMP)
 
 
 class ColonnadeTest(unittest.TestCase):
