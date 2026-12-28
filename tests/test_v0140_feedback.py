@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""v0.1.40 反馈与建议：回廊设置页表单、本地代理与来源标记。"""
+"""v2.0.0 反馈与建议：回廊设置页表单、本地代理与来源标记。"""
 
 import json
 import threading
