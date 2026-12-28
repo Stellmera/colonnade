@@ -219,6 +219,14 @@ CREATE TABLE IF NOT EXISTS uploads (
 );
 CREATE INDEX IF NOT EXISTS idx_uploads_proj ON uploads(project_id);
 
+-- 房间历史 key：改名后仍能定位并清理旧 key 留下的默认按 key 存放的产物（handoffs/<key>、watch 日志、wake 锁）
+CREATE TABLE IF NOT EXISTS project_aliases (
+  alias      TEXT PRIMARY KEY,
+  project_id INTEGER NOT NULL,
+  created    TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_project_aliases_pid ON project_aliases(project_id);
+
 -- 全局设置（不分房间）：人的称呼 human_name、看板默认排序 sort_default、桌面通知 notify
 CREATE TABLE IF NOT EXISTS settings (
   key     TEXT PRIMARY KEY,
@@ -477,6 +485,7 @@ def add_project(key, name=None, root=None, about=None):
         conn.commit()
         conn.close()
         return get_project(key)
+    conn.execute("DELETE FROM project_aliases WHERE alias=?", (key,))
     conn.execute("INSERT INTO projects(key, name, root, about, created) VALUES(?,?,?,?,?)",
                  (key, name or key, root, about, now_str()))
     conn.commit()
@@ -497,6 +506,14 @@ def update_project(key, name=None, new_key=None, root=None, about=None, watcher=
             raise RuleError("reserved", "大厅（default）的 key 不能改名")
         if nk != key and conn.execute("SELECT 1 FROM projects WHERE key=?", (nk,)).fetchone():
             raise RuleError("dup_key", "key 已被占用：%s" % nk)
+        if nk != key:
+            # 记住旧 key 供删房时清理 handoffs/<旧key>、旧 watcher 日志与唤醒锁；
+            # 新 key 若曾被其他房间当作历史别名，先解除旧映射，避免新房间继承旧产物。
+            conn.execute("DELETE FROM project_aliases WHERE alias=?", (nk,))
+            conn.execute("DELETE FROM project_aliases WHERE alias=? AND project_id=?", (key, pid))
+            if key != "default":
+                conn.execute("INSERT OR REPLACE INTO project_aliases(alias, project_id, created) VALUES(?,?,?)",
+                             (key, pid, now_str()))
         conn.execute("UPDATE projects SET key=?, name=COALESCE(?,name), root=COALESCE(?,root), about=COALESCE(?,about), watcher=COALESCE(?,watcher) WHERE id=?",
                      (nk, name or None, root, about, None if watcher is None else int(bool(watcher)), pid))
         conn.commit()
@@ -739,8 +756,128 @@ def restore_project(key, actor=None):
         conn.close()
 
 
+def _safe_rm_handoff_dir(path, home_handoffs):
+    """删除 ~/.colonnade/handoffs/<key>/：必须是直接子目录、非符号链接；返回 (文件数, 字节数)。"""
+    n, b = 0, 0
+    try:
+        if not path.exists() or path.is_symlink() or not path.is_dir():
+            return 0, 0
+        if path.resolve().parent != home_handoffs.resolve():
+            return 0, 0
+        for f in path.rglob("*"):
+            try:
+                if f.is_file() and not f.is_symlink():
+                    n += 1; b += f.stat().st_size
+            except OSError:
+                pass
+        shutil.rmtree(str(path), ignore_errors=True)
+    except OSError:
+        pass
+    return n, b
+
+
+def _is_room_handoff_file(path, task_ids, keys):
+    """只认回廊为「本房间 + 本房间任务号」生成的接棒单；普通文件/符号链接/别人的接棒单不动。"""
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        m = re.match(r"^task-(\d+)-\d{4}-\d{2}-\d{2}\.md$", path.name)
+        if not m or int(m.group(1)) not in task_ids:
+            return False
+        head = path.read_text(encoding="utf-8", errors="ignore")[:600]
+        if not re.search(r"^# 接棒单 · \$%d\b" % int(m.group(1)), head, re.M):
+            return False
+        return any(("- 房间 key：`%s`" % k) in head for k in keys)
+    except OSError:
+        return False
+
+
+def _delete_project_artifacts(conn, pid, row, keys, task_ids, counts, wire_refs=None):
+    """删除房间落在 ~/.colonnade 与自定义 root 下的接棒单、watcher 日志与唤醒锁。
+    不动 projects.root 项目目录、消息里的外部文件路径、全局数据与其他房间产物。"""
+    removed = set()
+    handoff_files, handoff_bytes = 0, 0
+    home_handoffs = HOME / "handoffs"
+    log_dir = HOME / "logs"
+    # 1) 默认接棒单目录：~/.colonnade/handoffs/<当前或历史 key>/
+    for k in keys:
+        if not k:
+            continue
+        d = home_handoffs / k
+        if d.exists():
+            n, b = _safe_rm_handoff_dir(d, home_handoffs)
+            handoff_files += n; handoff_bytes += b
+    # 2) 自定义 root：<root>/handoffs/task-<任务号>-<日期>.md（逐个校验文件头与房间 key，不整目录删）
+    root = (row.get("root") or "").strip()
+    candidates = []
+    if root:
+        try:
+            base = Path(root).expanduser() / "handoffs"
+            if base.is_dir() and not base.is_symlink():
+                candidates.extend(base.iterdir())
+        except OSError:
+            pass
+    # 3) wire 里登记过的 handoff 路径（覆盖改过 root 或 --out 到别处的情况），同样要求文件头为接棒单且匹配房间 key。
+    #    注意：wire 记录在删除数据库表前就已收集并传入，不能等删表后再查（否则查不到）。
+    refs = list(wire_refs or [])
+    if wire_refs is None:
+        try:
+            refs = [r["ref"] for r in conn.execute(
+                "SELECT ref FROM wire WHERE project_id=? AND op='handoff' AND ref IS NOT NULL", (pid,)).fetchall()]
+        except sqlite3.OperationalError:
+            refs = []
+    for ref in refs:
+        ref = (ref or "").strip()
+        if ref:
+            try:
+                candidates.append(Path(ref).expanduser())
+            except Exception:
+                pass
+    for p in candidates:
+        try:
+            rp = p.resolve()
+        except OSError:
+            continue
+        if rp in removed:
+            continue
+        if not _is_room_handoff_file(rp, task_ids, keys):
+            continue
+        try:
+            sz = rp.stat().st_size
+            rp.unlink()
+            removed.add(rp)
+            handoff_files += 1; handoff_bytes += sz
+        except OSError:
+            pass
+    # 4) watcher 日志与唤醒锁：默认目录下按历史 key 匹配的普通文件
+    log_count, lock_count = 0, 0
+    for k in keys:
+        if not k:
+            continue
+        try:
+            for f in log_dir.glob("watch-%s-*.log" % k):
+                try:
+                    if f.is_file() and not f.is_symlink() and f.parent.resolve() == log_dir.resolve():
+                        f.unlink(); log_count += 1
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        try:
+            for f in HOME.glob("wake-*-%s.lock" % k):
+                try:
+                    if f.is_file() and not f.is_symlink() and f.parent.resolve() == HOME.resolve():
+                        f.unlink(); lock_count += 1
+                except OSError:
+                    pass
+        except OSError:
+            pass
+    return {"handoffs": handoff_files, "handoff_bytes": handoff_bytes,
+            "logs": log_count, "locks": lock_count}
+
+
 def delete_project(key, confirm=False, actor=None):
-    """永久删除已归档房间（不可逆）：级联清掉该房间全部数据；大厅不可删。仅人能删。"""
+    """永久删除已归档房间（不可逆）：级联清掉该房间数据库记录、上传图片、接棒单、watcher 日志与唤醒锁；大厅不可删。仅人能删。"""
     actor = _require_human(actor, "永久删除")
     conn = connect()
     try:
@@ -753,9 +890,29 @@ def delete_project(key, confirm=False, actor=None):
             raise RuleError("not_archived", "房间「%s」还在使用中，先关闭（归档）才能永久删除" % key,
                             "先 colon project archive %s，归档区里再删" % key)
         if confirm is not True:
-            raise RuleError("need_confirm", "永久删除不可逆：会清空该房间全部消息、任务、成员、游标与上传图片",
+            raise RuleError("need_confirm", "永久删除不可逆：会清空该房间全部消息、任务、成员、游标、上传图片、接棒单和 watcher 日志",
                             "确认后传 confirm=true（CLI 加 --yes）")
         pid = row["id"]
+        # 删前收集当前/历史 key、任务号，供清理按 key / 任务号命名的房间产物
+        try:
+            aliases = [r["alias"] for r in conn.execute(
+                "SELECT alias FROM project_aliases WHERE project_id=? ORDER BY alias", (pid,)).fetchall()]
+        except sqlite3.OperationalError:
+            aliases = []
+        keys = [key] + [a for a in aliases if a and a != key]
+        try:
+            task_ids = {int(r["task_id"]) for r in conn.execute(
+                "SELECT task_id FROM task_meta WHERE project_id=?", (pid,)).fetchall()}
+        except sqlite3.OperationalError:
+            task_ids = set()
+        # 任务号也可能只出现在 thread 里但还没 sync 过 meta；从消息中补算一份不可靠，保持与接棒单生成一致（生成前必定 sync task_meta）
+        # wire 的 handoff 记录要在删表前收集，供清理自定义 --out 路径的接棒单
+        wire_refs = []
+        try:
+            wire_refs = [r["ref"] for r in conn.execute(
+                "SELECT ref FROM wire WHERE project_id=? AND op='handoff' AND ref IS NOT NULL", (pid,)).fetchall()]
+        except sqlite3.OperationalError:
+            wire_refs = []
         counts = {}
         for tbl in ("messages", "cursors", "wire", "wire_cursors", "room_members",
                     "task_closed", "task_meta", "task_meta_audit"):
@@ -766,10 +923,17 @@ def delete_project(key, confirm=False, actor=None):
                 counts[tbl] = 0
         upload_count, upload_bytes = _delete_room_uploads(conn, pid)
         counts["uploads"] = upload_count
+        artifacts = _delete_project_artifacts(conn, pid, dict(row), keys, task_ids, counts, wire_refs=wire_refs)
+        try:
+            conn.execute("DELETE FROM project_aliases WHERE project_id=?", (pid,))
+        except sqlite3.OperationalError:
+            pass
         conn.execute("DELETE FROM projects WHERE id=?", (pid,))
         conn.commit()
         _remove_room_upload_dir(pid)
-        return {"ok": True, "key": key, "deleted": True, "counts": counts, "upload_bytes": upload_bytes}
+        return {"ok": True, "key": key, "deleted": True, "counts": counts, "upload_bytes": upload_bytes,
+                "handoffs": artifacts["handoffs"], "handoff_bytes": artifacts["handoff_bytes"],
+                "logs": artifacts["logs"], "locks": artifacts["locks"], "deleted_keys": keys}
     finally:
         conn.close()
 

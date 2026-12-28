@@ -310,10 +310,14 @@ class StorageManagementTest(IsolatedHomeMixin, unittest.TestCase):
 class WebUiAndCliV0136Test(unittest.TestCase):
     def test_webui_storage_management_hooks(self):
         html = (ROOT / "colonnade" / "webui.html").read_text(encoding="utf-8")
-        for token in ("openStorageModal", "loadStorageModal", "renderStorageModal", "/api/storage",
+        for token in ("settings-modal", "setStorageBody", "loadStoragePane", "renderStoragePane",
+                      "showSettingsPane", "data-setpane=", "['storage','存储'", "/api/storage",
                       "imgMissing", "att-img-missing", "storage_auto_clean", "storage_retention_days",
-                      "storage_clean_interval", "setStorage"):
+                      "storage_clean_interval"):
             self.assertIn(token, html)
+        # 存储管理并入设置「存储」页签，不再从设置弹窗里嵌套打开旧存储弹窗
+        for old in ("openStorageModal", "loadStorageModal", "renderStorageModal", 'id="setStorage"'):
+            self.assertNotIn(old, html)
         # 两个上传入口都必须带 ?project=
         self.assertGreaterEqual(html.count("'/api/upload?project=' + encodeURIComponent(proj)"), 2)
         self.assertNotIn("fetch('/api/upload',", html)

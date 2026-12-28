@@ -662,8 +662,10 @@ def cmd_project(args):
             raise SystemExit(2)
         r = _http("POST", "/api/room/delete", {"key": args.key, "confirm": True, "actor": _task_actor(args)})
         _die_if_error(r)
-        print("已永久删除：%s（同时清理该房间图片 %s 张）" % (
-            r["key"], (r.get("counts") or {}).get("uploads", 0)))
+        print("已永久删除：%s（清理图片 %s 张 / %s、接棒单 %s 个、watcher 日志 %s 个、唤醒锁 %s 个）" % (
+            r["key"], (r.get("counts") or {}).get("uploads", 0),
+            storage.fmt_bytes(r.get("upload_bytes", 0)),
+            r.get("handoffs", 0), r.get("logs", 0), r.get("locks", 0)))
         return
     if args.action == "export":
         if not args.key:

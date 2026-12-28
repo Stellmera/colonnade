@@ -106,7 +106,8 @@
 - **房间内身份 `role`**：每个房间独立设定（`set_role`）。`./bin/colon --as @你的名字 --project <房间key> whoami` 会读出「房间内职责」，作为 Agent 在本房间的行为边界。网页点成员即可修改、可移出。
 - **房间信息 `update_project`**：名称、key（改 key 同步搬迁消息/游标/成员）、项目目录、简介、watcher 开关。网页建房间不填 key 时按名称生成，仍为空则 `room-xxxx`。
 - **附件引用**：图片走 `POST /api/upload?project=<key>`，按不可变 `project_id` 存到 `~/.colonnade/uploads/rooms/<project_id>/<upload_id>.<ext>`，并在 `uploads` 表登记归属；消息 `refs` 存 `/uploads/<upload_id>`。发送时服务端校验图片存在且属于当前房间，跨房间引用报 `upload_wrong_room`；已清理/不存在的图片报 `upload_missing`。旧版 `/uploads/<旧文件名>` 不再提供访问（404，前端显示「图片已清理或不可用」）。文件仍只记 `{"type":"file","name","path"}` 指针，**不传内容**，不占回廊空间、不纳入清理，Agent 按路径自己读。
-- **存储管理**：只处理 `COLON_HOME`（默认 `~/.colonnade/`）内的上传图片、日志与 SQLite；安全清理只删超过保留期的孤儿上传（未被任何消息引用）、`uploads/rooms/` 下未登记遗留、旧版平铺在 `uploads/` 顶层的遗留图片、过期日志（保留当前 `hub.log`），随后 `VACUUM` 整理数据库。已引用图片与归档房间不自动删除；归档房间永久删除（仅人）会级联清理该房间 `uploads` 记录和目录。
+- **存储管理**：只处理 `COLON_HOME`（默认 `~/.colonnade/`）内的上传图片、日志与 SQLite；安全清理只删超过保留期的孤儿上传（未被任何消息引用）、`uploads/rooms/` 下未登记遗留、旧版平铺在 `uploads/` 顶层的遗留图片、过期日志（保留当前 `hub.log`），随后 `VACUUM` 整理数据库。已引用图片与归档房间不自动删除；设置弹窗的「存储」页签（或 `colon storage` / `colon clean`）负责统计、自动清理与预览清理。
+- **永久删除房间（仅人）**：只能删除已归档房间，`delete_project` 级联清理 `messages / cursors / wire / wire_cursors / room_members / task_closed / task_meta / task_meta_audit / uploads` 及 `uploads/rooms/<project_id>/`，并删除回廊为该房间生成的产物：默认 `handoffs/<当前或历史 key>/`、自定义 `root/handoffs` 下与 wire `op=handoff` 登记且文件头匹配本房间 key/任务号的接棒单、`logs/watch-<key>-*.log` 与 `wake-*-<key>.lock`。改名时 `project_aliases` 记录旧 key 供清理，新房间复用旧 key 时自动解除旧映射。不删 `projects.root` 项目目录、只记路径的外部附件、其他房间产物与全局数据；符号链接和越界路径不跟随。
 - **消息分页**：`/api/messages?project=&limit=50` 新消息在前，响应带 `total` 与 `has_more`，`before=<最小id>` 翻更早。
 
 ## 9. 房间级 watcher 开关

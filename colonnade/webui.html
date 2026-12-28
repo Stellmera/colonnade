@@ -456,48 +456,124 @@
   .field .ferr{font-size:12px;color:var(--danger);margin-top:4px}
   .field.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
   .field.chk input{width:16px;height:16px}
-  /* 设置面板 */
-  .set-sec{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--faint);margin:14px 0 8px;padding-top:12px;border-top:1px dashed var(--line)}
-  .set-sec:first-child{margin-top:0;padding-top:0;border-top:0}
-  .set-sort{width:100%;display:flex}
-  .set-sort button{flex:1;padding:7px 10px;font-size:12.5px}
-  .set-about{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:9px 12px;font-size:12px;color:var(--ink-2);line-height:1.75}
-  .set-about div{display:flex;gap:10px}
-  .set-about span{color:var(--faint);flex:0 0 64px}
-  .set-about b{font-weight:500}
-  .set-about code{font-family:var(--mono);font-size:11px;word-break:break-all}
-  .set-about a{color:var(--accent-2);font-weight:600;text-decoration:none}
-  .set-quiet{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
-  .set-quiet input[type=time]{height:32px;padding:0 8px;font-size:12.5px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink)}
-  .set-quiet span{font-size:12px;color:var(--muted)}
-  .set-short{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .set-short .fh{margin:0}
-  .set-hint{font-size:11px;color:var(--faint);margin:-8px 0 12px 24px;line-height:1.5}
-  /* 存储管理 */
-  .st-scope{font-size:12px;line-height:1.75;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px}
-  .st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
-  @media(max-width:760px){.st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  .st-card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--surface)}
-  .st-card .k{font-size:11px;color:var(--faint);margin-bottom:5px}
-  .st-card .v{font-size:17px;font-weight:600;color:var(--ink);line-height:1.25}
-  .st-card .s{font-size:11px;color:var(--muted);margin-top:4px}
-  .st-line{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line);color:var(--ink-2)}
-  .st-line:last-child{border-bottom:0}
-  .st-line .muted{color:var(--faint);font-size:11.5px}
-  .st-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-  .st-form input[type=number]{width:76px;height:34px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12.5px}
-  .st-form select{height:34px;padding:0 8px;background:var(--card);border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:12.5px}
-  .st-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:3px}
-  .st-table th{text-align:left;color:var(--faint);font-weight:500;padding:6px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
-  .st-table td{padding:7px 6px;border-bottom:1px dashed var(--line);vertical-align:middle}
-  .st-table tr:last-child td{border-bottom:0}
-  .st-table .num{font-family:var(--mono);font-size:11px;white-space:nowrap}
-  .st-table .tag-arch{display:inline-block;font-size:10.5px;color:var(--warn);background:var(--warn-soft);border-radius:5px;padding:1px 6px;margin-left:4px}
-  .st-table .tag-live{display:inline-block;font-size:10.5px;color:var(--accent-2);background:var(--accent-soft);border-radius:5px;padding:1px 6px;margin-left:4px}
-  .st-clean-list{font-size:12px;color:var(--ink-2);line-height:1.8}
-  .st-clean-list b{font-family:var(--mono);font-size:11.5px}
-  .st-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .st-note{font-size:11px;color:var(--faint);line-height:1.65}
+  /* 设置面板（双栏：左功能栏 + 右内容） */
+  .modal.settings-modal{width:920px;max-width:calc(100vw - 40px);height:650px;max-height:calc(100vh - 40px);overflow:hidden;background:var(--card)}
+  .set-shell{display:flex;width:100%;height:100%;min-height:0;background:var(--card)}
+  .set-side{width:208px;flex-shrink:0;background:var(--paper);border-right:1px solid var(--line);padding:18px 12px 12px;display:flex;flex-direction:column;min-height:0}
+  .set-side-head{display:flex;align-items:center;gap:9px;padding:0 6px 14px}
+  .set-mark{width:26px;height:26px;border-radius:8px;background:var(--accent);flex-shrink:0;display:grid;place-items:center}
+  .set-mark svg{width:17px;height:17px;display:block}
+  .set-side-head b{font-size:15.5px;font-weight:600;letter-spacing:.01em}
+  .set-nav{display:flex;flex-direction:column;gap:2px;min-height:0;flex:1;overflow-y:auto}
+  .set-nav button{display:flex;align-items:center;gap:9px;width:100%;height:36px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:13px;text-align:left;transition:background .16s,color .16s}
+  .set-nav button svg{width:16px;height:16px;flex-shrink:0;opacity:.85}
+  .set-nav button:hover{background:var(--surface);color:var(--ink-2)}
+  .set-nav button.on{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+  .set-nav button.on svg{opacity:1}
+  .set-nav-about{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+  .set-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--card);padding:0;overflow:hidden}
+  .set-close{position:absolute;top:15px;right:16px;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--faint);font-size:20px;line-height:1;display:grid;place-items:center;z-index:2}
+  .set-close:hover{background:var(--surface);color:var(--ink)}
+  .set-panes{flex:1;min-height:0;display:flex}
+  .set-pane{display:none;flex:1;min-width:0;min-height:0;flex-direction:column}
+  .set-pane.on{display:flex}
+  .set-pane-head{padding:20px 26px 10px;flex-shrink:0;padding-right:60px}
+  .set-pane-head h2{margin:0;font-size:17px;font-weight:600;letter-spacing:.01em}
+  .set-pane-head p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.55;max-width:560px}
+  .set-pane-body{flex:1;overflow:auto;padding:8px 26px 22px;min-height:0}
+  .set-pane-body::-webkit-scrollbar{width:8px}
+  .set-pane-body::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px}
+  .set-group{margin-bottom:16px}
+  .set-group-title{margin:0 2px 7px;font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+  .set-group-desc{margin:-3px 2px 7px;font-size:11.5px;color:var(--faint);line-height:1.55}
+  .set-card{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+  .set-row{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:13px 16px;border-bottom:1px solid var(--line)}
+  .set-row:last-child{border-bottom:0}
+  .set-row-main{min-width:0;max-width:400px}
+  .set-row-label{font-size:13.5px;font-weight:500;color:var(--ink);line-height:1.45}
+  .set-row-desc{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:3px}
+  .set-row-err{font-size:11.5px;color:var(--danger);line-height:1.5;margin-top:4px;display:none}
+  .set-row-err.on{display:block}
+  .set-ctl{flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .set-seg{display:inline-flex;gap:2px;padding:2px;border-radius:10px;background:var(--surface)}
+  .set-seg button{border:0;background:transparent;height:30px;padding:0 12px;border-radius:8px;font-size:12px;color:var(--muted);white-space:nowrap;transition:background .16s,color .16s}
+  .set-seg button:hover{color:var(--ink)}
+  .set-seg button.on{background:var(--card);color:var(--accent-2);font-weight:600;box-shadow:0 1px 3px rgba(16,26,24,.08)}
+  .set-ctl input[type=text]{height:36px;width:190px;padding:0 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);color:var(--ink);font-size:13px}
+  .set-ctl input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,122,99,.16)}
+  .set-switch{width:36px;height:20px;border-radius:999px;background:var(--line-strong);position:relative;border:0;padding:0;flex-shrink:0;transition:background .16s}
+  .set-switch::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .16s cubic-bezier(.23,1,.32,1)}
+  .set-switch.on{background:var(--accent)}
+  .set-switch.on::after{transform:translateX(16px)}
+  .set-mini{height:32px;padding:0 8px;border:1px solid var(--line-strong);border-radius:9px;background:var(--card);color:var(--ink-2);font-size:12px}
+  .set-num-input{height:32px;width:54px;padding:0 6px;border:1px solid var(--line-strong);border-radius:9px;background:var(--card);color:var(--ink-2);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+  .set-time{height:32px;padding:0 8px;border:1px solid var(--line-strong);border-radius:9px;background:var(--card);color:var(--ink-2);font-size:12px}
+  .set-time:disabled{opacity:.5}
+  .set-inline{font-size:11.5px;color:var(--faint);white-space:nowrap}
+  .set-saved{display:inline-flex;align-items:flex-start;gap:6px;font-size:11.5px;color:var(--muted);min-width:0;line-height:1.45;white-space:normal}
+  .set-saved i{width:14px;height:14px;margin-top:1px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;font-style:normal;font-size:10px;flex-shrink:0}
+  .set-saved.err{color:var(--danger)}
+  .set-saved.err i{background:var(--danger-soft);color:var(--danger)}
+  .set-side-foot{flex-shrink:0;margin-top:10px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--paper)}
+  .set-side-foot .btn{width:100%;height:36px;padding:0 12px}
+  .set-about-row{display:flex;gap:16px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:12.5px}
+  .set-about-row:last-child{border-bottom:0}
+  .set-about-row .k{flex:0 0 78px;color:var(--muted)}
+  .set-about-row .v{color:var(--ink-2);min-width:0}
+  .set-about-row code{font-family:var(--mono);font-size:11.5px;word-break:break-all}
+  .set-about-row a{color:var(--accent-2);font-weight:600;text-decoration:none}
+  .set-about-row a:hover{text-decoration:underline}
+  /* 存储页 */
+  .set-scope-note{font-size:11.5px;line-height:1.7;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+  .set-st-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .set-st-card{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--paper)}
+  .set-st-card .k{font-size:11px;color:var(--muted)}
+  .set-st-card .v{font-size:17px;font-weight:600;color:var(--ink);line-height:1.35;margin-top:2px;font-variant-numeric:tabular-nums}
+  .set-st-card .s{font-size:10.5px;color:var(--faint);margin-top:2px}
+  .set-st-card.hl{background:var(--accent-soft)}
+  .set-st-card.hl .v{color:var(--accent-2)}
+  .set-soft-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px dashed var(--line);font-size:12.5px;color:var(--ink-2)}
+  .set-soft-row:last-child{border-bottom:0}
+  .set-soft-row .set-num{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap}
+  .set-soft-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--paper);border-top:1px solid var(--line);flex-wrap:wrap}
+  .set-soft-foot .set-inline{white-space:normal;line-height:1.5}
+  .set-table{width:100%;border-collapse:collapse;font-size:12px}
+  .set-table th{text-align:left;color:var(--faint);font-weight:500;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
+  .set-table td{padding:9px 10px;border-bottom:1px dashed var(--line);vertical-align:middle}
+  .set-table tr:last-child td{border-bottom:0}
+  .set-table .set-num{font-family:var(--mono);font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .set-tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:1px 6px;margin-left:4px;vertical-align:1px}
+  .set-tag.live{color:var(--accent-2);background:var(--accent-soft)}
+  .set-tag.arch{color:var(--sand-ink);background:var(--sand-soft)}
+  .set-room-key{color:var(--faint);font-family:var(--mono);font-size:10.5px}
+  .set-ghost-danger{color:var(--danger);border-color:transparent;background:transparent;padding:0 8px;height:28px;font-size:11.5px}
+  .set-ghost-danger:hover{border-color:var(--danger);color:var(--danger)}
+  .set-note{font-size:11.5px;color:var(--faint);line-height:1.65}
+  @media(max-width:800px){
+    .modal.settings-modal{width:calc(100vw - 40px);max-width:calc(100vw - 40px);height:calc(100vh - 40px);max-height:none}
+    .set-shell{flex-direction:column}
+    .set-side{width:100%;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;flex-direction:row;align-items:center;gap:8px;flex-shrink:0}
+    .set-side-head{padding:0 6px 0 2px;flex-shrink:0}
+    .set-side-head b{font-size:14px}
+    .set-mark{width:24px;height:24px}
+    .set-nav{flex-direction:row;flex:1;overflow-x:auto;overflow-y:hidden;gap:2px;min-width:0;padding-bottom:1px;scrollbar-width:none}
+    .set-nav::-webkit-scrollbar{display:none}
+    .set-nav button{width:auto;height:32px;padding:0 10px;white-space:nowrap;font-size:12px}
+    .set-nav-about{margin-top:0;padding-top:0;border-top:0}
+    .set-pane-head{padding:16px 20px 8px;padding-right:54px}
+    .set-pane-head p{max-width:none}
+    .set-pane-body{padding:6px 20px 18px}
+    .set-side-foot{margin:0 0 0 8px;padding:0 0 0 10px;border-top:0;border-left:1px solid var(--line);flex-direction:row;align-items:center;gap:8px;flex-shrink:0}
+    .set-side-foot .btn{width:auto;height:32px;padding:0 14px;flex-shrink:0}
+    .set-side-foot .set-saved{display:none}
+    .set-side-foot .set-saved.err{display:inline-flex;font-size:11px;white-space:nowrap;align-items:center}
+    .set-side-foot .set-saved i{margin-top:0}
+    .set-row{gap:14px;padding:12px 13px}
+    .set-row-main{max-width:52%}
+    .set-seg button{padding:0 9px}
+    .set-ctl input[type=text]{width:140px}
+    .set-st-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
 
   #lightbox{position:fixed;inset:0;background:rgba(10,31,27,.86);display:none;align-items:center;justify-content:center;z-index:50}
   #lbImg{width:82vw;height:82vh;background-size:contain;background-repeat:no-repeat;background-position:center}
@@ -578,6 +654,8 @@
     .dispatch .d-row{flex-wrap:wrap}
     .dispatch input#dTitle{flex:1 1 100%}
     .brand small,.top .ghostlink{display:none}
+    header.top{gap:10px;padding:0 12px}
+    #btnSettings{display:inline-flex;align-items:center;padding:4px 10px}
     #composer{left:0 !important;padding:14px 12px 10px}
     .compose-tip{display:none}
     .compose-mid{justify-content:flex-start}
@@ -778,6 +856,7 @@ const state = {
   pending: null,
   repo: '', showDone: false, threadFilter: null, replyMsgId: null, msgDrafts: {},
   sortMode: 'latest', version: '',
+  settingsPane: 'usage',
   settings: {human_name:'human', sort_default:'latest', auto_expand:true, notify_mode:'all', notify:true,
              quiet_start:'', quiet_end:'', theme:'light', font_size:'m', version:'', home:''}
 };
@@ -1611,7 +1690,7 @@ async function restoreRoom(){
 function openDeleteRoomModal(room){
   openModal(`<div class="mh"><h3>永久删除「${esc(room.name)}」？</h3><button class="mx" onclick="closeModal()">×</button></div>
     <div class="mb"><div class="fh" style="line-height:1.8;color:var(--danger)">
-      <b>此操作不可逆！</b>将永久删除该房间的全部消息、任务、成员关系、上传图片和进度记录，无法恢复。建议先导出文字记录留存（导出不含图片与附件）。<br>
+      <b>此操作不可逆！</b>将永久删除该房间的全部消息、任务、成员关系、游标、上传图片、进度记录，以及回廊为该房间生成的接棒单、watcher 日志和唤醒锁，无法恢复。房间的项目目录和只记路径的外部附件不会被删，需要的话请自行保留。<br>建议先导出文字记录留存（导出不含图片与附件）。<br>
       <button type="button" class="btn ghost" id="delExport" style="margin-top:8px">先导出记录</button></div>
       <div class="field" style="margin-top:12px"><label>请输入房间 key 「<span class="kbd">${esc(room.key)}</span>」确认</label>
         <input type="text" id="delKey" autocomplete="off" placeholder="${esc(room.key)}"></div></div>
@@ -1630,265 +1709,471 @@ function openDeleteRoomModal(room){
   };
 }
 
+/* 设置弹窗：左功能栏 + 右内容，桌面 6 页签，窄屏顶部横向标签条；修改即时保存，失败不关窗。
+   存储管理并入「存储」页签，不再弹“设置里再开存储弹窗”的嵌套窗。 */
+const SET_NOTIFY_UI = {all:'全部新消息', mention:'只提醒 @我', off:'关闭'};
+const SET_FONT_UI = {s:'小', m:'标准', l:'大'};
+const SET_THEME_UI = {light:'浅色', dark:'深色'};
+const SET_NAV_ICONS = {
+  usage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>',
+  notify: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+  look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>',
+  storage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
+  desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'
+};
+function fmtBytes(n){
+  n = Number(n) || 0;
+  if (n < 1024) return n + ' B';
+  const units = ['KB','MB','GB','TB'];
+  let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < units.length - 1);
+  return (n >= 10 ? n.toFixed(0) : n.toFixed(1)) + ' ' + units[i];
+}
+function settingsSetSaved(kind, msg){
+  const el = $('#setSaved'); if (!el) return;
+  el.className = 'set-saved' + (kind === 'err' ? ' err' : kind === 'saving' ? ' saving' : '');
+  if (kind === 'saving') el.innerHTML = '<i>…</i>正在保存…';
+  else if (kind === 'err') el.innerHTML = '<i>!</i>保存失败：' + esc(msg || '请重试');
+  else el.innerHTML = '<i>✓</i>所有更改已自动保存';
+}
+async function saveSettingsPatch(patch){
+  settingsSetSaved('saving');
+  let r;
+  try { r = await post('/api/settings', patch); }
+  catch(_) { r = {error:'连不上回廊服务，确认回廊还开着再试'}; }
+  if (!r || r.error) {
+    const msg = r && r.error ? r.error + (r.hint ? '（' + r.hint + '）' : '') : '没保存成功，请重试';
+    settingsSetSaved('err', msg);
+    return {ok:false, error:msg};
+  }
+  state.settings = Object.assign({}, state.settings, r);
+  applyAppearance(); renderThemeBtn();
+  settingsSetSaved('ok');
+  return {ok:true, data:r};
+}
+function settingsRowErr(sel, msg){
+  const el = $(sel); if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('on', !!msg);
+}
+function settingsSeg(id, ui, cur, attr, label){
+  return `<div class="set-seg" id="${id}" role="group" aria-label="${esc(label)}">` + Object.keys(ui).map(k =>
+    `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur ? 'true' : 'false'}">${esc(ui[k])}</button>`).join('') + '</div>';
+}
+function bindSettingsSeg(rootSel, attr, handler){
+  const root = $(rootSel); if (!root) return;
+  root.querySelectorAll('button[' + attr + ']').forEach(btn => btn.onclick = async () => {
+    if (btn.classList.contains('on') || root.dataset.busy === '1') return;
+    root.dataset.busy = '1';
+    const prev = root.querySelector('button.on');
+    const mark = b => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+    root.querySelectorAll('button').forEach(mark);
+    let ok = false;
+    try { ok = !!(await handler(btn.getAttribute(attr))); } catch(_) { ok = false; }
+    if (!ok) root.querySelectorAll('button').forEach(b => { const on = b === prev; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    root.dataset.busy = '';
+  });
+}
 function openSettingsModal(){
   const s = state.settings || {};
   const curSort = SORT_UI[s.sort_default] ? s.sort_default : 'latest';
-  const NOTIFY_UI = {all:'全部新消息', mention:'只提醒 @我', off:'关闭'};
-  const FONT_UI = {s:'小', m:'标准', l:'大'};
-  const curNotify = NOTIFY_UI[s.notify_mode] ? s.notify_mode : (s.notify === false ? 'off' : 'all');
-  const curFont = FONT_UI[s.font_size] ? s.font_size : 'm';
+  const curNotify = SET_NOTIFY_UI[s.notify_mode] ? s.notify_mode : (s.notify === false ? 'off' : 'all');
+  const curFont = SET_FONT_UI[s.font_size] ? s.font_size : 'm';
+  const curTheme = s.theme === 'dark' ? 'dark' : 'light';
   const quietOn = !!(s.quiet_start && s.quiet_end);
-  const segBtns = (ui, cur, attr) => Object.keys(ui).map(k =>
-    `<button type="button" ${attr}="${k}" class="${k === cur ? 'on' : ''}">${ui[k]}</button>`).join('');
+  const autoOn = s.auto_expand !== false && s.auto_expand !== '0';
   const ver = s.version || state.version || '—';
-  openModal(`<div class="mh"><h3>设置</h3><button class="mx" onclick="closeModal()" aria-label="关闭">×</button></div>
-    <div class="mb">
-      <div class="set-sec">我的身份</div>
-      <div class="field"><label>你的称呼</label>
-        <input type="text" id="setHumanName" maxlength="20" placeholder="human" autocomplete="off" value="${esc(s.human_name || 'human')}">
-        <div class="fh">回廊里界面和 Agent 都这么称呼你（默认 <b>human</b>，例如改成 Mr.R）。发消息收件人仍写 <span class="kbd">@human</span>，写 <span class="kbd">@称呼</span> 也等价；留空保存恢复默认。</div>
+  const home = s.home || '';
+  const navMain = [['usage','使用习惯',SET_NAV_ICONS.usage],['notify','通知',SET_NAV_ICONS.notify],['look','外观',SET_NAV_ICONS.look],['storage','存储',SET_NAV_ICONS.storage],['desktop','桌面',SET_NAV_ICONS.desktop]]
+    .map(([id,label,icon]) => `<button type="button" data-setpane="${id}" aria-controls="pane-${id}">${icon}<span>${label}</span></button>`).join('');
+  const navAbout = `<button type="button" data-setpane="about" aria-controls="pane-about">${SET_NAV_ICONS.about}<span>关于</span></button>`;
+  openModal(`<div class="set-shell">
+    <aside class="set-side">
+      <div class="set-side-head"><span class="set-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M14 52V28a18 18 0 0 1 36 0v24h-9V28a9 9 0 0 0-18 0v24z" fill="#fff"/><path d="M24 52V28a8 8 0 0 1 16 0v24h-5V28a3 3 0 0 0-6 0v24z" fill="#0B7A63"/></svg></span><b id="setTitle">设置</b></div>
+      <nav class="set-nav" aria-label="设置页签">${navMain}<div class="set-nav-about">${navAbout}</div></nav>
+      <div class="set-side-foot">
+        <span class="set-saved" id="setSaved" role="status" aria-live="polite"><i>✓</i>所有更改已自动保存</span>
+        <button type="button" class="btn primary" id="setDone">完成</button>
       </div>
-      <div class="set-sec">任务看板</div>
-      <div class="field"><label>默认排序</label>
-        <div class="sort-seg set-sort" id="setSortSeg" role="group" aria-label="默认排序">${segBtns(SORT_UI, curSort, 'data-ssort')}</div>
-        <div class="fh">所有房间新进时的默认排序；在房间内点排序只记该房间，这里保存后会统一覆盖为新的默认。</div>
+    </aside>
+    <div class="set-main" role="region" aria-label="设置内容">
+      <button type="button" class="set-close" id="setClose" aria-label="关闭设置">×</button>
+      <div class="set-panes">
+        <section class="set-pane" id="pane-usage" data-pane="usage" aria-labelledby="setH-usage">
+          <div class="set-pane-head"><h2 id="setH-usage">使用习惯</h2><p>回廊怎么称呼你、看板任务怎么排序，以及有任务时是否自动展开。修改后立即生效。</p></div>
+          <div class="set-pane-body">
+            <div class="set-group">
+              <div class="set-group-title">我的身份</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">回廊里怎么称呼你</div><div class="set-row-desc">界面和 Agent 都按这个称呼；默认 human，最多 20 个字，不带空格、@、引号或斜杠。留空恢复默认。</div><div class="set-row-err" id="setHumanErr" role="alert"></div></div>
+                  <div class="set-ctl"><input type="text" id="setHumanName" maxlength="20" placeholder="human" autocomplete="off" value="${esc(s.human_name || 'human')}"></div>
+                </div>
+              </div>
+            </div>
+            <div class="set-group">
+              <div class="set-group-title">任务看板</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">默认排序</div><div class="set-row-desc">所有房间新进时的默认排序；房间内临时切换只记当前浏览器，这里改完会统一覆盖为新的默认。</div></div>
+                  <div class="set-ctl">${settingsSeg('setSortSeg', SORT_UI, curSort, 'data-ssort', '默认排序')}</div>
+                </div>
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">自动展开待你决策的任务</div><div class="set-row-desc">自动展开最上面一条待你决策任务，同一时间最多展开一条。输入框有草稿或图片时切出窗口保持展开，空输入框自动收起；回复框随内容增高，手动拖拽最高到屏幕 50%。</div></div>
+                  <div class="set-ctl"><button type="button" class="set-switch ${autoOn ? 'on' : ''}" id="setAutoExpand" role="switch" aria-checked="${autoOn}" aria-label="自动展开待你决策的任务"></button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="set-pane" id="pane-notify" data-pane="notify" aria-labelledby="setH-notify">
+          <div class="set-pane-head"><h2 id="setH-notify">通知</h2><p>回廊在后台时，哪些消息值得弹一条桌面通知；静音时段里只记未读，不打扰你。</p></div>
+          <div class="set-pane-body">
+            <div class="set-group">
+              <div class="set-group-title">桌面通知</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">提醒哪些新消息</div><div class="set-row-desc">「只提醒 @我」会忽略没提到你的群消息；关闭后只在回廊里看未读。需要浏览器允许通知权限。</div></div>
+                  <div class="set-ctl">${settingsSeg('setNotifySeg', SET_NOTIFY_UI, curNotify, 'data-snotify', '桌面通知')}</div>
+                </div>
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">静音时段</div><div class="set-row-desc">可跨零点（比如 22:00 到 08:00）；静音期间的新消息只记未读，不会在结束后补弹。</div><div class="set-row-err" id="setQuietErr" role="alert"></div></div>
+                  <div class="set-ctl">
+                    <input type="time" class="set-time" id="setQuietStart" value="${esc(s.quiet_start || '22:00')}" aria-label="静音开始时间" ${quietOn ? '' : 'disabled'}>
+                    <span class="set-inline">至</span>
+                    <input type="time" class="set-time" id="setQuietEnd" value="${esc(s.quiet_end || '08:00')}" aria-label="静音结束时间" ${quietOn ? '' : 'disabled'}>
+                    <button type="button" class="set-switch ${quietOn ? 'on' : ''}" id="setQuietOn" role="switch" aria-checked="${quietOn}" aria-label="静音时段"></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="set-pane" id="pane-look" data-pane="look" aria-labelledby="setH-look">
+          <div class="set-pane-head"><h2 id="setH-look">外观</h2><p>主题和字号会同步到这台电脑上的回廊页面；改完立即生效，也方便阅读长消息。</p></div>
+          <div class="set-pane-body">
+            <div class="set-group">
+              <div class="set-group-title">显示</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">主题</div><div class="set-row-desc">浅色适合白天和亮屏环境；深色更护眼。也可以在顶栏一键切换。</div></div>
+                  <div class="set-ctl">${settingsSeg('setThemeSeg', SET_THEME_UI, curTheme, 'data-stheme', '主题')}</div>
+                </div>
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">字号</div><div class="set-row-desc">整页等比缩放；眼睛累的时候调大一档。</div></div>
+                  <div class="set-ctl">${settingsSeg('setFontSeg', SET_FONT_UI, curFont, 'data-sfont', '字号')}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="set-pane" id="pane-storage" data-pane="storage" aria-labelledby="setH-storage">
+          <div class="set-pane-head"><h2 id="setH-storage">存储</h2><p>只管理回廊自己目录里的图片、日志与数据库；项目目录、外部附件和 Agent 工作目录不会动。</p></div>
+          <div class="set-pane-body"><div id="setStorageBody"><div class="set-note" style="padding:18px 2px">正在统计回廊目录占用…</div></div></div>
+        </section>
+        <section class="set-pane" id="pane-desktop" data-pane="desktop" aria-labelledby="setH-desktop">
+          <div class="set-pane-head"><h2 id="setH-desktop">桌面</h2><p>把回廊放到桌面，下次双击图标直接打开当前房间；不会移动或修改回廊程序。</p></div>
+          <div class="set-pane-body">
+            <div class="set-group">
+              <div class="set-group-title">桌面快捷方式</div>
+              <div class="set-card">
+                <div class="set-row">
+                  <div class="set-row-main"><div class="set-row-label">生成桌面快捷方式</div><div class="set-row-desc">在桌面生成带回廊图标的快捷方式，双击用默认浏览器打开${isHall() ? '回廊大厅' : '当前房间'}。</div><div class="set-row-err" id="setShortcutErr" role="alert"></div></div>
+                  <div class="set-ctl"><span class="set-inline" id="setShortcutMsg">${isHall() ? '打开大厅' : '打开当前房间'}</span><button type="button" class="btn ghost" id="setShortcut">放到桌面</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="set-pane" id="pane-about" data-pane="about" aria-labelledby="setH-about">
+          <div class="set-pane-head"><h2 id="setH-about">关于</h2><p>回廊 Colonnade 是本地优先的多 Agent 协作房间：消息、任务与文件都留在你的电脑里。</p></div>
+          <div class="set-pane-body">
+            <div class="set-group">
+              <div class="set-group-title">版本与数据</div>
+              <div class="set-card">
+                <div class="set-about-row"><div class="k">版本</div><div class="v">v${esc(ver)}</div></div>
+                <div class="set-about-row"><div class="k">数据目录</div><div class="v"><code>${esc(home || '—')}</code></div></div>
+                <div class="set-about-row"><div class="k">官网</div><div class="v"><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">colonnade.stellmera.com ↗</a></div></div>
+                <div class="set-about-row"><div class="k">GitHub</div><div class="v"><a href="https://github.com/Stellmera/colonnade" target="_blank" rel="noopener">Stellmera/colonnade ↗</a></div></div>
+              </div>
+            </div>
+            <div class="set-note" style="margin:2px 2px 0">房间之间数据隔离；删除房间只清该房间的消息、任务、图片和回廊生成的接棒单/日志，不动项目目录与外部附件。</div>
+          </div>
+        </section>
       </div>
-      <div class="field chk"><input type="checkbox" id="setAutoExpand" ${s.auto_expand !== false ? 'checked' : ''}><label for="setAutoExpand" style="margin:0">「待你决策」自动展开</label></div>
-      <div class="set-hint">有新的待你决策任务时自动展开最上面一条；同一时间最多展开一个任务，点别的任务会自动收起当前这条，切出窗口时输入框有内容的保持展开、空输入框自动收起。</div>
-      <div class="set-sec">提醒</div>
-      <div class="field"><label>桌面通知</label>
-        <div class="sort-seg set-sort" id="setNotifySeg" role="group" aria-label="桌面通知">${segBtns(NOTIFY_UI, curNotify, 'data-snotify')}</div>
-        <div class="fh">Mac 桌面通知（回廊在跑时生效）。「只提醒 @我」仅在有人 @你 或 @all 时提醒。</div>
-      </div>
-      <div class="field"><label>静音时段</label>
-        <div class="set-quiet">
-          <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;color:var(--ink-2)"><input type="checkbox" id="setQuietOn" ${quietOn ? 'checked' : ''}>这段时间不弹通知</label>
-          <input type="time" id="setQuietStart" value="${esc(s.quiet_start || '22:00')}" aria-label="静音开始时间">
-          <span>到</span>
-          <input type="time" id="setQuietEnd" value="${esc(s.quiet_end || '08:00')}" aria-label="静音结束时间">
-        </div>
-        <div class="fh">可跨零点（如 22:00 到 08:00）；静音期间的消息只记未读，不会恢复后补弹。</div>
-      </div>
-      <div class="set-sec">外观</div>
-      <div class="field"><label>字号</label>
-        <div class="sort-seg set-sort" id="setFontSeg" role="group" aria-label="字号">${segBtns(FONT_UI, curFont, 'data-sfont')}</div>
-      </div>
-      <div class="set-sec">存储</div>
-      <div class="field"><div class="set-short">
-        <button type="button" class="btn ghost" id="setStorage">打开存储管理</button>
-        <span class="fh">查看回廊自身目录占用、房间明细、清理孤儿图片与旧日志，设置定期清理。</span>
-      </div></div>
-      <div class="set-sec">桌面快捷方式</div>
-      <div class="field"><div class="set-short">
-        <button type="button" class="btn ghost" id="setShortcut">把回廊存到桌面</button>
-        <span class="fh" id="setShortcutMsg">桌面生成带回廊图标的快捷方式，双击用默认浏览器打开${isHall() ? '回廊' : '当前房间'}。</span>
-      </div></div>
-      <div class="set-sec">关于</div>
-      <div class="set-about">
-        <div><span>版本</span><b>v${esc(ver)}</b></div>
-        <div><span>数据目录</span><code>${esc(s.home || '~/.colonnade')}</code></div>
-        <div><span>快捷键</span><b>⌘K 搜索 · Enter 换行 · ⌘/Ctrl+Enter 发送 · Esc 关闭弹窗</b></div>
-        <div><span>链接</span><b><a href="https://colonnade.stellmera.com" target="_blank" rel="noopener">官网</a> · <a href="https://github.com/Stellmera/colonnade" target="_blank" rel="noopener">GitHub</a></b></div>
-      </div>
-      <div class="field ferr" id="setErr" style="display:none"></div>
     </div>
-    <div class="mf"><button class="btn ghost" onclick="closeModal()">取消</button><button class="btn primary" id="setSave">保存设置</button></div>`, 'modal-wide');
-  let sortPick = curSort, notifyPick = curNotify, fontPick = curFont;
-  const bindSeg = (id, attr, set) => {
-    $(id).querySelectorAll('button[' + attr + ']').forEach(b => b.onclick = () => {
-      set(b.getAttribute(attr));
-      $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    });
+  </div>`, 'settings-modal');
+
+  $('#setClose').onclick = closeModal;
+  $('#setDone').onclick = closeModal;
+  document.querySelectorAll('.set-nav button[data-setpane]').forEach(b => b.onclick = () => showSettingsPane(b.dataset.setpane));
+
+  // 称呼：失焦/回车即时保存，校验失败就在这一行下面说明原因
+  const hi = $('#setHumanName');
+  const saveHuman = async () => {
+    const val = hi.value.trim(), cur = state.settings.human_name || 'human';
+    if (val === cur) { hi.value = cur; settingsRowErr('#setHumanErr', ''); return; }
+    settingsRowErr('#setHumanErr', '');
+    const res = await saveSettingsPatch({human_name: val});
+    if (!res.ok) { settingsRowErr('#setHumanErr', res.error); return; }
+    hi.value = state.settings.human_name || 'human';
+    loadAll(true);
   };
-  bindSeg('#setSortSeg', 'data-ssort', v => sortPick = v);
-  bindSeg('#setNotifySeg', 'data-snotify', v => notifyPick = v);
-  bindSeg('#setFontSeg', 'data-sfont', v => fontPick = v);
-  const save = async () => {
-    const err = $('#setErr'); err.style.display = 'none';
-    const qOn = $('#setQuietOn').checked;
-    const qs = qOn ? $('#setQuietStart').value : '', qe = qOn ? $('#setQuietEnd').value : '';
-    if (qOn && (!qs || !qe)) { err.textContent = '静音时段要把开始和结束时间都填上（或取消勾选「这段时间不弹通知」）'; err.style.display = 'block'; return; }
-    const payload = {human_name: $('#setHumanName').value.trim(), sort_default: sortPick,
-      auto_expand: $('#setAutoExpand').checked, notify_mode: notifyPick, quiet_start: qs, quiet_end: qe,
-      font_size: fontPick};
-    $('#setSave').disabled = true;
-    let r;
-    try { r = await post('/api/settings', payload); } catch(_) { r = {error: '连不上回廊服务，确认回廊还开着再试'}; }
-    $('#setSave').disabled = false;
-    if (r.error) {
-      err.textContent = r.error === 'not found'
-        ? '保存失败：回廊服务还是旧版没重启。在仓库目录执行 ./bin/colon down && ./bin/colon up 后再保存'
-        : (r.error + (r.hint ? '：' + r.hint : ''));
-      err.style.display = 'block'; return;
-    }
-    state.settings = Object.assign({}, state.settings, r);
-    applyAppearance();
-    // 默认排序换了：清掉各房间的临时排序记忆，让新默认立刻在所有房间生效
+  hi.addEventListener('change', saveHuman);
+  hi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); hi.blur(); } });
+
+  bindSettingsSeg('#setSortSeg', 'data-ssort', async v => {
+    const res = await saveSettingsPatch({sort_default: v});
+    if (!res.ok) return false;
     try { Object.keys(localStorage).filter(k => k.indexOf('colon.sort.') === 0).forEach(k => localStorage.removeItem(k)); } catch(_) {}
     state.sortMode = getSortMode(state.project);
-    closeModal(); toast('设置已保存');
-    await loadAll(true);
+    loadAll(true);
+    return true;
+  });
+  bindSettingsSeg('#setNotifySeg', 'data-snotify', async v => (await saveSettingsPatch({notify_mode: v})).ok);
+  bindSettingsSeg('#setThemeSeg', 'data-stheme', async v => (await saveSettingsPatch({theme: v})).ok);
+  bindSettingsSeg('#setFontSeg', 'data-sfont', async v => (await saveSettingsPatch({font_size: v})).ok);
+
+  const ae = $('#setAutoExpand');
+  ae.onclick = async () => {
+    const prev = ae.classList.contains('on'), next = !prev;
+    ae.classList.toggle('on', next); ae.setAttribute('aria-checked', String(next));
+    const res = await saveSettingsPatch({auto_expand: next});
+    if (!res.ok) { ae.classList.toggle('on', prev); ae.setAttribute('aria-checked', String(prev)); }
   };
-  $('#setSave').onclick = save;
-  const hi = $('#setHumanName');
-  hi.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
-  hi.focus(); hi.select();
-  $('#setStorage').onclick = () => { closeModal(); openStorageModal(); };
-  $('#setShortcut').onclick = async () => {
-    const btn = $('#setShortcut'), msg = $('#setShortcutMsg');
-    btn.disabled = true; msg.textContent = '正在生成…';
+
+  const qsw = $('#setQuietOn'), qs = $('#setQuietStart'), qe = $('#setQuietEnd');
+  const saveQuiet = async () => {
+    const on = qsw.classList.contains('on'), start = qs.value, end = qe.value;
+    if (on && (!start || !end)) { settingsRowErr('#setQuietErr', '静音时段要把开始和结束时间都填上'); return false; }
+    settingsRowErr('#setQuietErr', '');
+    const res = await saveSettingsPatch({quiet_start: on ? start : '', quiet_end: on ? end : ''});
+    if (!res.ok) { settingsRowErr('#setQuietErr', res.error); return false; }
+    return true;
+  };
+  qsw.onclick = async () => {
+    const prev = qsw.classList.contains('on'), next = !prev;
+    qsw.classList.toggle('on', next); qsw.setAttribute('aria-checked', String(next));
+    qs.disabled = !next; qe.disabled = !next;
+    const ok = await saveQuiet();
+    if (!ok) { qsw.classList.toggle('on', prev); qsw.setAttribute('aria-checked', String(prev)); qs.disabled = !prev; qe.disabled = !prev; }
+  };
+  [qs, qe].forEach(inp => inp.addEventListener('change', () => { if (qsw.classList.contains('on')) saveQuiet(); }));
+
+  let scDone = false, scBusy = false;
+  const scBtn = $('#setShortcut'), scMsg = $('#setShortcutMsg');
+  scBtn.onclick = async () => {
+    if (scBusy) return;
+    scBusy = true; scBtn.disabled = true; scMsg.textContent = ''; settingsRowErr('#setShortcutErr', '');
+    const oldLabel = scBtn.textContent; scBtn.textContent = '生成中…';
     try {
       const r = await post('/api/shortcut', {project: isHall() ? '' : state.project});
-      if (r.error) { msg.textContent = '生成失败：' + r.error; }
+      if (r.error) { settingsRowErr('#setShortcutErr', r.error + (r.hint ? '（' + r.hint + '）' : '')); scBtn.textContent = oldLabel; }
       else {
-        const nm = (r.path || '').split('/').pop();
-        msg.textContent = '已放到桌面：' + nm;
-        toast('桌面快捷方式已更新');
+        scDone = true;
+        const nm = String(r.path || '').split('/').pop();
+        scMsg.textContent = '已放到桌面：' + nm;
+        scBtn.textContent = '重新生成'; toast('桌面快捷方式已更新');
       }
-    } catch(_) { msg.textContent = '生成失败：连不上回廊服务'; }
-    btn.disabled = false;
+    } catch(_) { settingsRowErr('#setShortcutErr', '连不上回廊服务，确认回廊还开着再试'); scBtn.textContent = oldLabel; }
+    scBtn.disabled = false; scBusy = false;
   };
+
+  const startPane = ['usage','notify','look','storage','desktop','about'].includes(state.settingsPane) ? state.settingsPane : 'usage';
+  showSettingsPane(startPane);
+  if (startPane === 'usage') setTimeout(() => { const el = $('#setHumanName'); if (el && document.activeElement === document.body) el.focus(); }, 30);
 }
 
-function fmtBytes(n){
-  n = Number(n || 0);
-  if (n < 1024) return Math.round(n) + ' B';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
-  if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
-  return (n / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+function showSettingsPane(name){
+  const btns = document.querySelectorAll('.set-nav button[data-setpane]');
+  if (!btns.length) return;
+  if (!document.querySelector('#pane-' + name)) name = 'usage';
+  state.settingsPane = name;
+  btns.forEach(b => {
+    const on = b.dataset.setpane === name;
+    b.classList.toggle('on', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.set-pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + name));
+  const body = document.querySelector('#pane-' + name + ' .set-pane-body'); if (body) body.scrollTop = 0;
+  if (name === 'storage') loadStoragePane();
 }
-async function openStorageModal(days){
-  const initialDays = Number(days || (state.settings && state.settings.storage_retention_days) || 7);
-  openModal(`<div class="mh"><h3>存储管理</h3><button class="mx" onclick="closeModal()" aria-label="关闭">×</button></div>
-    <div class="mb" id="stBody"><div class="fh">正在统计回廊目录占用…</div></div>
-    <div class="mf"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`, 'modal-wide');
-  await loadStorageModal(initialDays);
+
+async function loadStoragePane(days){
+  const body = $('#setStorageBody'); if (!body) return;
+  const raw = days !== undefined && days !== null ? days : ((state.settings && state.settings.storage_retention_days) || 7);
+  const n = Math.max(1, Math.min(365, parseInt(raw, 10) || 7));
+  if (!body.querySelector('.set-scope-note')) body.innerHTML = '<div class="set-note" style="padding:18px 2px">正在统计回廊目录占用…</div>';
+  try {
+    const r = await api('/api/storage?older_than_days=' + encodeURIComponent(n));
+    if (!document.body.contains(body)) return;
+    if (r && r.error) { body.innerHTML = `<div class="set-note" style="padding:12px 2px">统计失败：${esc(r.error)}</div>`; return; }
+    renderStoragePane(r);
+  } catch(_) {
+    if (document.body.contains(body)) body.innerHTML = '<div class="set-note" style="padding:12px 2px">统计失败：连不上回廊服务，确认回廊还在运行再试。</div>';
+  }
 }
-async function loadStorageModal(days){
-  const body = $('#stBody'); if (!body) return;
-  let r;
-  try { r = await api('/api/storage?older_than_days=' + encodeURIComponent(days)); }
-  catch(_) { body.innerHTML = '<div class="fh">统计失败：连不上回廊服务，确认回廊还在运行再试。</div>'; return; }
-  if (r.error) { body.innerHTML = `<div class="fh">统计失败：${esc(r.error)}</div>`; return; }
-  renderStorageModal(r);
-}
-function renderStorageModal(r){
-  const body = $('#stBody'); if (!body) return;
+
+function renderStoragePane(r){
+  const body = $('#setStorageBody'); if (!body) return;
   const c = r.categories || {};
+  const days = r.older_than_days || 7;
   const st = r.settings || {};
-  const days = r.older_than_days || st.retention_days || 7;
-  const intervalLabel = {daily:'每天', weekly:'每周', monthly:'每月'}[st.interval] || '每天';
-  const rooms = r.rooms || [];
-  const roomRows = rooms.map(room => {
-    const arch = room.archived;
-    const flags = `${arch ? '<span class="tag-arch">已归档</span>' : '<span class="tag-live">活跃</span>'}${room.orphan_uploads ? `<span class="tag-arch" title="未引用且超过保留期的孤儿上传">孤儿 ${room.orphan_uploads}</span>` : ''}`;
-    const action = arch ? `<button class="btn ghost" type="button" data-st-delroom="${esc(room.key)}" data-st-delname="${esc(room.name)}" style="height:28px;padding:0 9px;font-size:11.5px;color:var(--danger)">永久删除房间…</button>` : '<span class="muted" style="color:var(--faint);font-size:11.5px">—</span>';
+  const auto = !!st.auto_clean;
+  const interval = st.interval || 'daily';
+  const intervalLabel = {daily:'每天', weekly:'每周', monthly:'每月'}[interval] || '每天';
+  const orphanItems = (r.orphans.items || []).slice(0, 8).map(o => {
+    const status = o.kind === 'row' ? '有登记但文件缺失' : '文件存在但无登记';
+    const age = o.mtime ? (o.mtime * 1000 < Date.now() - days * 86400000 ? '超过保留期' : '未到保留期') : '';
+    return `<div class="set-soft-row"><span><b>#${esc(o.id || '-')}</b> <span class="set-inline">${esc(status)}${age ? ' · ' + esc(age) : ''}</span></span><span class="set-num">${fmtBytes(o.size)}</span></div>`;
+  }).join('');
+  const roomRows = (r.rooms || []).map(room => {
+    const tags = (room.key === 'default' ? '<span class="set-tag live">大厅</span>' : '') +
+      (room.archived ? '<span class="set-tag arch">归档</span>' : '<span class="set-tag live">活跃</span>');
+    const action = room.archived && room.key !== 'default'
+      ? `<button type="button" class="btn ghost set-ghost-danger" data-st-delroom="${esc(room.key)}" data-st-delname="${esc(room.name || room.key)}">永久删除…</button>`
+      : '<span class="set-inline">—</span>';
     return `<tr>
-      <td><b>${esc(room.name)}</b> <span class="muted" style="color:var(--faint);font-family:var(--mono);font-size:10.5px">${esc(room.key)}</span>${flags}</td>
-      <td class="num">${room.messages}</td>
-      <td class="num">${room.closed_tasks}/${room.tasks}</td>
-      <td class="num">${room.uploads}</td>
-      <td class="num">${fmtBytes(room.upload_bytes)}</td>
+      <td><b>${esc(room.name || room.key)}</b><span class="set-room-key"> · ${esc(room.key)}</span>${tags}</td>
+      <td class="set-num">${room.messages}</td>
+      <td class="set-num">${room.closed_tasks} / ${room.tasks}</td>
+      <td class="set-num">${room.uploads} 张 / ${fmtBytes(room.upload_bytes)}${room.orphan_uploads ? `<span class="set-inline"> · 孤儿 ${room.orphan_uploads}</span>` : ''}</td>
       <td>${action}</td>
     </tr>`;
-  }).join('') || '<tr><td colspan="6" class="st-note">还没有房间数据</td></tr>';
-  const items = (r.orphans && r.orphans.items) || [];
-  const orphanRows = items.slice(0, 8).map(o => {
-    const label = o.kind === 'row' ? (o.id || '未知') : (o.name || '未登记文件');
-    const status = o.kind === 'row' ? (o.status === 'draft' ? '草稿未发送' : '未引用') : '未登记文件';
-    const age = o.created ? esc(String(o.created).slice(0,16)) : (o.exists === false ? '文件缺失' : '');
-    return `<div class="st-line"><span><b>${esc(label)}</b> <span class="muted">· ${esc(status)} ${age ? '· ' + age : ''}</span></span><span class="num">${fmtBytes(o.size)}</span></div>`;
-  }).join('');
+  }).join('') || '<tr><td colspan="5" class="set-note" style="padding:14px">还没有房间数据</td></tr>';
+  const cleanLabel = `清理可清理项（${r.cleanable_count} 项 / ${fmtBytes(r.cleanable_bytes)}）`;
   body.innerHTML = `
-    <div class="st-scope">只统计和清理回廊自身目录 <b>${esc(r.home)}</b>：上传图片、日志与数据库。项目目录、外部文件路径（只记路径的附件）和 Agent 工作目录不动；已引用图片、活跃房间与归档房间都<b>不会</b>被自动清理。</div>
-    <div class="st-cards">
-      <div class="st-card"><div class="k">总占用</div><div class="v">${fmtBytes(r.total_bytes)}</div><div class="s">回廊目录合计</div></div>
-      <div class="st-card"><div class="k">上传图片</div><div class="v">${fmtBytes(c.uploads)}</div><div class="s">${r.uploads.files} 个文件 / 登记 ${r.uploads.registered} 张</div></div>
-      <div class="st-card"><div class="k">数据库</div><div class="v">${fmtBytes(c.db)}</div><div class="s">SQLite（含 WAL）</div></div>
-      <div class="st-card"><div class="k">可安全清理</div><div class="v">${fmtBytes(r.cleanable_bytes)}</div><div class="s">${r.cleanable_count} 项 · 保留最近 ${days} 天</div></div>
+    <div class="set-scope-note">只统计和清理回廊自身目录 <b>${esc(r.home)}</b>：上传图片、日志与数据库。项目目录、外部文件路径（只记路径的附件）和 Agent 工作目录不动；已引用图片、活跃房间与归档房间都<b>不会</b>被自动清理。</div>
+    <div class="set-st-cards">
+      <div class="set-st-card"><div class="k">总占用</div><div class="v">${fmtBytes(r.total_bytes)}</div><div class="s">回廊目录合计</div></div>
+      <div class="set-st-card"><div class="k">上传图片</div><div class="v">${fmtBytes(c.uploads)}</div><div class="s">${r.uploads.files} 个文件 / 登记 ${r.uploads.registered} 张</div></div>
+      <div class="set-st-card"><div class="k">数据库</div><div class="v">${fmtBytes(c.db)}</div><div class="s">SQLite（含 WAL）</div></div>
+      <div class="set-st-card hl"><div class="k">可安全清理</div><div class="v">${fmtBytes(r.cleanable_bytes)}</div><div class="s">${r.cleanable_count} 项 · 保留最近 ${days} 天</div></div>
     </div>
-    <div class="st-line"><span>数据库 <span class="muted">SQLite 消息/任务/上传索引；清理后自动整理</span></span><span class="num">${fmtBytes(c.db)}</span></div>
-    <div class="st-line"><span>日志 <span class="muted">当前 hub.log 不删；过期轮转/旧日志可清理</span></span><span class="num">${fmtBytes(c.logs)}</span></div>
-    <div class="st-line"><span>交接产物 <span class="muted">handoffs/ 保存的接棒单，仅统计不清理</span></span><span class="num">${fmtBytes(c.handoffs)}</span></div>
-    <div class="st-line"><span>其他 <span class="muted">身份、端口、配置等</span></span><span class="num">${fmtBytes(c.other)}</span></div>
-
-    <div class="set-sec">自动清理</div>
-    <div class="st-form">
-      <label style="display:inline-flex;align-items:center;gap:7px;margin:0;font-size:12.5px;color:var(--ink-2);font-weight:500"><input type="checkbox" id="stAuto" ${st.auto_clean ? 'checked' : ''}>开启定期清理</label>
-      <span style="font-size:12px;color:var(--muted)">周期</span>
-      <select id="stInterval" aria-label="自动清理周期">
-        <option value="daily" ${st.interval === 'daily' ? 'selected' : ''}>每天</option>
-        <option value="weekly" ${st.interval === 'weekly' ? 'selected' : ''}>每周</option>
-        <option value="monthly" ${st.interval === 'monthly' ? 'selected' : ''}>每月</option>
-      </select>
-      <span style="font-size:12px;color:var(--muted)">保留最近</span>
-      <input type="number" id="stDays" min="1" max="365" value="${days}" aria-label="保留天数">
-      <span style="font-size:12px;color:var(--muted)">天</span>
-      <button type="button" class="btn ghost" id="stReload" style="height:32px;padding:0 10px;font-size:12px">重新统计</button>
+    <div class="set-group">
+      <div class="set-group-title">自动清理</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="set-row-main">
+            <div class="set-row-label">定期清理过期内容</div>
+            <div class="set-row-desc">只处理超过保留期的孤儿上传、旧版遗留文件和旧日志；当前 hub.log 不删。上次清理：${esc(st.last_clean || '从未')}。</div>
+          </div>
+          <div class="set-ctl">
+            <select class="set-mini" id="stInterval" aria-label="清理周期">
+              <option value="daily" ${interval === 'daily' ? 'selected' : ''}>每天</option>
+              <option value="weekly" ${interval === 'weekly' ? 'selected' : ''}>每周</option>
+              <option value="monthly" ${interval === 'monthly' ? 'selected' : ''}>每月</option>
+            </select>
+            <span class="set-inline">保留</span>
+            <input class="set-num-input" type="number" id="stDays" min="1" max="365" value="${days}" aria-label="保留天数">
+            <span class="set-inline">天</span>
+            <button type="button" class="set-switch ${auto ? 'on' : ''}" id="stAuto" role="switch" aria-checked="${auto}" aria-label="定期清理"></button>
+          </div>
+        </div>
+        <div class="set-soft-foot">
+          <span class="set-inline">当前为${auto ? '开启' : '关闭'}（${intervalLabel}检查，回廊启动时补跑）</span>
+          <button type="button" class="btn ghost" id="stReload" style="height:30px;padding:0 11px;font-size:12px">重新统计</button>
+        </div>
+      </div>
     </div>
-    <div class="st-note" style="margin-bottom:8px">自动清理只处理超过保留期的孤儿上传、旧版遗留文件和旧日志；上次清理：${esc(st.last_clean || '从未')}。当前为${st.auto_clean ? '开启' : '关闭'}（每${intervalLabel}检查，回廊启动时补跑）。</div>
-    <div class="st-actions" style="margin-top:0;margin-bottom:10px">
-      <button type="button" class="btn ghost" id="stSave" style="height:34px;padding:0 12px;font-size:12.5px">保存自动清理设置</button>
+    <div class="set-group">
+      <div class="set-group-title">清理预览（保留最近 ${days} 天）</div>
+      <div class="set-card">
+        <div class="set-soft-row"><span>孤儿上传（未被任何消息引用的草稿/失效图片）</span><span class="set-num"><b>${r.orphans.cleanable_count}</b> 项 / ${fmtBytes(r.orphans.cleanable_bytes)}</span></div>
+        <div class="set-soft-row"><span>旧版遗留图片（新机制不再使用）</span><span class="set-num"><b>${r.legacy.cleanable_count}</b> 项 / ${fmtBytes(r.legacy.cleanable_bytes)}</span></div>
+        <div class="set-soft-row"><span>过期日志（保留当前 hub.log）</span><span class="set-num"><b>${r.logs.cleanable_count}</b> 项 / ${fmtBytes(r.logs.cleanable_bytes)}</span></div>
+        ${orphanItems ? `<div style="border-top:1px dashed var(--line)">${orphanItems}</div>` : ''}
+        <div class="set-soft-foot">
+          <span class="set-inline">清理不可恢复；已引用图片、活跃房间和归档房间不会动。</span>
+          <button type="button" class="btn danger" id="stClean" style="height:32px;padding:0 14px;font-size:12px" ${r.cleanable_count ? '' : 'disabled'}>${cleanLabel}</button>
+        </div>
+      </div>
     </div>
-
-    <div class="set-sec">清理预览（保留最近 ${days} 天）</div>
-    <div class="st-clean-list">
-      <div class="st-line"><span>孤儿上传（未被任何消息引用的草稿/失效图片）</span><span class="num"><b>${r.orphans.cleanable_count}</b> 项 / ${fmtBytes(r.orphans.cleanable_bytes)}</span></div>
-      <div class="st-line"><span>旧版遗留图片（新机制不再使用）</span><span class="num"><b>${r.legacy.cleanable_count}</b> 项 / ${fmtBytes(r.legacy.cleanable_bytes)}</span></div>
-      <div class="st-line"><span>过期日志（保留当前 hub.log）</span><span class="num"><b>${r.logs.cleanable_count}</b> 项 / ${fmtBytes(r.logs.cleanable_bytes)}</span></div>
-      ${orphanRows ? `<div style="margin-top:6px"><div class="st-note" style="margin-bottom:3px">孤儿上传预览（最多显示 8 项）：</div>${orphanRows}</div>` : ''}
+    <div class="set-group">
+      <div class="set-group-title">房间占用</div>
+      <div class="set-group-desc">任务列显示「已结项 / 全部任务」；上传图片与占用按房间隔离统计，删除房间只清该房间数据与回廊生成的产物。</div>
+      <div class="set-card" style="overflow-x:auto">
+        <table class="set-table">
+          <thead><tr><th>房间</th><th>消息</th><th>任务（已结项/总）</th><th>图片 / 占用</th><th>操作</th></tr></thead>
+          <tbody>${roomRows}</tbody>
+        </table>
+      </div>
     </div>
-    <div class="st-actions">
-      <button type="button" class="btn danger" id="stClean" style="height:34px;padding:0 12px;font-size:12.5px">清理可清理项（${r.cleanable_count} 项 / ${fmtBytes(r.cleanable_bytes)}）</button>
-      <span class="st-note">清理不可恢复；已引用图片和归档房间不会动。</span>
+    <div class="set-group">
+      <div class="set-group-title">分类占用</div>
+      <div class="set-card">
+        <div class="set-soft-row"><span>数据库 <span class="set-inline">SQLite 消息/任务/上传索引；清理后自动整理</span></span><span class="set-num">${fmtBytes(c.db)}</span></div>
+        <div class="set-soft-row"><span>日志 <span class="set-inline">当前 hub.log 不删；过期轮转/旧日志可清理</span></span><span class="set-num">${fmtBytes(c.logs)}</span></div>
+        <div class="set-soft-row"><span>交接产物 <span class="set-inline">handoffs/ 保存的接棒单，仅统计不清理</span></span><span class="set-num">${fmtBytes(c.handoffs)}</span></div>
+        <div class="set-soft-row"><span>其他 <span class="set-inline">身份、端口、配置等</span></span><span class="set-num">${fmtBytes(c.other)}</span></div>
+      </div>
     </div>
-
-    <div class="set-sec">房间明细</div>
-    <div class="st-note" style="margin-bottom:4px">任务列为「已结项/总数」；归档房间要清空消息和图片，只能走「永久删除房间」并输入房间 key 确认。</div>
-    <div style="overflow-x:auto"><table class="st-table">
-      <thead><tr><th>房间</th><th>消息</th><th>任务（已结项/总）</th><th>图片</th><th>图片占用</th><th>操作</th></tr></thead>
-      <tbody>${roomRows}</tbody>
-    </table></div>
   `;
-  const t = setTimeout(() => {
-    const reload = $('#stReload');
-    if (reload) reload.onclick = () => {
-      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
-      loadStorageModal(n);
-    };
-    const save = $('#stSave');
-    if (save) save.onclick = async () => {
-      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
-      save.disabled = true;
-      const res = await post('/api/settings', {storage_auto_clean: $('#stAuto').checked, storage_retention_days: n, storage_clean_interval: $('#stInterval').value});
-      save.disabled = false;
-      if (res.error) return toast('保存失败：' + res.error);
-      state.settings = Object.assign({}, state.settings, res);
-      toast('自动清理设置已保存');
-      await loadStorageModal(n);
-    };
-    const clean = $('#stClean');
-    if (clean) clean.onclick = async () => {
-      if (clean.dataset.armed !== '1') {
-        clean.dataset.armed = '1';
-        clean.textContent = '再点一次确认清理（不可恢复）';
-        setTimeout(() => { if (clean && clean.dataset.armed === '1') { clean.dataset.armed = ''; clean.textContent = `清理可清理项（${r.cleanable_count} 项 / ${fmtBytes(r.cleanable_bytes)}）`; } }, 4000);
-        return;
-      }
-      clean.disabled = true;
-      const n = Math.max(1, Math.min(365, parseInt($('#stDays').value || days, 10) || days));
-      const res = await post('/api/storage/clean', {older_than_days: n});
-      if (res.error) { clean.disabled = false; return toast('清理失败：' + res.error + (res.hint ? '（' + res.hint + '）' : '')); }
-      toast('已清理，释放 ' + fmtBytes(res.freed_bytes));
-      await loadStorageModal(n);
-      loadAll(true);
-    };
-    body.querySelectorAll('[data-st-delroom]').forEach(btn => btn.onclick = () => {
-      const key = btn.getAttribute('data-st-delroom'), name = btn.getAttribute('data-st-delname');
-      closeModal();
-      openDeleteRoomModal({key, name});
-    });
-  }, 0);
+
+  const getDays = () => {
+    const raw = parseInt(($('#stDays') || {}).value, 10);
+    return Math.max(1, Math.min(365, raw || days));
+  };
+  const saveAuto = async patch => {
+    const res = await saveSettingsPatch(patch);
+    if (!res.ok) return false;
+    return true;
+  };
+  const reload = $('#stReload');
+  reload.onclick = () => {
+    const n = getDays();
+    const inp = $('#stDays'); if (inp) inp.value = n;
+    loadStoragePane(n);
+  };
+  const daysInp = $('#stDays');
+  daysInp.onchange = async () => {
+    const raw = parseInt(daysInp.value, 10);
+    if (!(raw >= 1 && raw <= 365)) {
+      daysInp.value = days;
+      settingsSetSaved('err', '保留天数要填 1–365 的整数');
+      return;
+    }
+    const ok = await saveAuto({storage_retention_days: raw});
+    if (!ok) { daysInp.value = days; return; }
+    loadStoragePane(raw);
+  };
+  const intervalSel = $('#stInterval');
+  intervalSel.onchange = async () => {
+    const prev = interval;
+    const ok = await saveAuto({storage_clean_interval: intervalSel.value});
+    if (!ok) { intervalSel.value = prev; return; }
+    loadStoragePane(getDays());
+  };
+  const autoSw = $('#stAuto');
+  autoSw.onclick = async () => {
+    const prev = autoSw.classList.contains('on'), next = !prev;
+    autoSw.classList.toggle('on', next); autoSw.setAttribute('aria-checked', String(next));
+    const ok = await saveAuto({storage_auto_clean: next});
+    if (!ok) { autoSw.classList.toggle('on', prev); autoSw.setAttribute('aria-checked', String(prev)); return; }
+    loadStoragePane(getDays());
+  };
+  const clean = $('#stClean');
+  if (clean) clean.onclick = async () => {
+    if (clean.dataset.armed !== '1') {
+      clean.dataset.armed = '1';
+      clean.textContent = '再点一次确认清理（不可恢复）';
+      setTimeout(() => { if (clean && clean.isConnected && clean.dataset.armed === '1') { clean.dataset.armed = ''; clean.textContent = cleanLabel; } }, 4000);
+      return;
+    }
+    clean.disabled = true; clean.dataset.armed = '';
+    const n = getDays();
+    const res = await post('/api/storage/clean', {older_than_days: n});
+    if (res.error) { clean.disabled = false; clean.textContent = cleanLabel; return toast('清理失败：' + res.error + (res.hint ? '（' + res.hint + '）' : '')); }
+    toast('已清理，释放 ' + fmtBytes(res.freed_bytes));
+    await loadStoragePane(n);
+    loadAll(true);
+  };
+  body.querySelectorAll('[data-st-delroom]').forEach(btn => btn.onclick = () => {
+    const key = btn.getAttribute('data-st-delroom'), name = btn.getAttribute('data-st-delname');
+    closeModal();
+    openDeleteRoomModal({key, name});
+  });
 }
 
 function openRoomModal(room){
