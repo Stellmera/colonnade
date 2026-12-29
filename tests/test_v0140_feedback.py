@@ -137,7 +137,7 @@ class FeedbackProxyTest(unittest.TestCase):
 
 class FeedbackUiTest(unittest.TestCase):
     def test_settings_nav_has_feedback_tab_and_about_entry(self):
-        self.assertIn("feedback: '<svg", HTML)
+        self.assertIn("feedback: UI_ICON.feedback", HTML)
         self.assertIn('data-setpane="feedback" aria-controls="pane-feedback"', HTML)
         self.assertIn("<span>反馈与建议</span>", HTML)
         self.assertIn("feedback','about'].includes(state.settingsPane)", HTML)
