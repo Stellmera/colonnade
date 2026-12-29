@@ -48,30 +48,51 @@ class ShareV0210Test(unittest.TestCase):
         self.assertIn('assets/favicon.svg', SITE)
 
     def test_share_channels_and_external_intents(self):
-        for ch in ("wechat", "moments", "xhs", "weibo", "qq", "x", "sys", "copy"):
+        for ch in ("wechat", "moments", "xhs", "weibo", "qq", "x", "feishu", "dingtalk", "sys", "copy"):
             self.assertIn('data-share-ch="${c.id}"', HTML)
             self.assertIn("id:'%s'" % ch, HTML)
         for url in ("service.weibo.com/share/share.php", "connect.qq.com/widget/shareqq/index.html",
-                    "twitter.com/intent/tweet"):
+                    "twitter.com/intent/tweet", "applink.feishu.cn/client/chat/open",
+                    "dingtalk://dingtalkclient/page/link"):
             self.assertIn(url, HTML)
         self.assertIn("navigator.share", HTML)
         self.assertIn("navigator.clipboard", HTML)
         self.assertIn("document.execCommand('copy')", HTML)
 
     def test_publish_composer_copy_for_wechat_moments_and_xhs(self):
-        self.assertIn("title: '分享到微信好友'", HTML)
-        self.assertIn("title: '发布到朋友圈'", HTML)
-        self.assertIn("title: '发布到小红书'", HTML)
-        self.assertIn("const SHARE_MOMENTS_TEXT", HTML)
-        self.assertIn("const SHARE_XHS_TEXT", HTML)
-        for token in ("最近在用「回廊 Colonnade」", "人只管派活和拍板", "安全、便捷、高效",
-                      "把一堆 AI 助手管明白", "#AI工具 #多Agent协作", "回廊Colonnade",
-                      "官网：' + SHARE_URL", "官网：' + SHARE_URL"):
+        for title in ("分享到微信好友", "发布到朋友圈", "发布到小红书", "发布到微博",
+                      "发布到 X", "分享到飞书", "分享到钉钉"):
+            self.assertIn("title: '%s'" % title, HTML)
+        for name in ("SHARE_MOMENTS_TEXT", "SHARE_XHS_TEXT", "SHARE_WEIBO_TEXT", "SHARE_X_TEXT",
+                     "SHARE_FEISHU_TEXT", "SHARE_DINGTALK_TEXT", "SHARE_INVITE_LINE"):
+            self.assertIn("const " + name, HTML)
+        for token in ("推荐一个我自己在用的本地工具", "最近把几个 AI 助手拉进了同一个“办公室”",
+                      "把一堆 AI 助手管明白", "AI 助手越来越多，怎么让它们真正一起干活",
+                      "Your AI agents shouldn't live in separate chats",
+                      "分享一个适合团队试用的多 Agent 协作空间", "推荐一个可以本地部署的多 Agent 协作工具",
+                      "#AI工具 #多Agent协作", "#AIAgents #OpenSource", "#回廊Colonnade"):
             self.assertIn(token, HTML)
-        # 朋友圈/小红书有发布提示与卡片说明
+        self.assertIn("微信不支持网页直接唤起聊天窗口", HTML)
         self.assertIn("朋友圈不支持网页直接发布", HTML)
         self.assertIn("小红书笔记不支持点击外链", HTML)
         self.assertIn("assets/og.jpg", HTML)
+        self.assertIn("浏览器无法把文字直接塞进飞书会话框", HTML)
+        self.assertIn("钉钉不支持从外部网页预填会话消息", HTML)
+
+    def test_weibo_x_intent_uses_edited_copy_and_url(self):
+        self.assertIn("function shareIntentUrl(kind, text)", HTML)
+        self.assertIn("if (kind === 'weibo')", HTML)
+        self.assertIn("if (kind === 'x')", HTML)
+        self.assertIn("openLabel: '打开微博发布页 ↗', intent: 'weibo'", HTML)
+        self.assertIn("openLabel: '打开 X 发布页 ↗', intent: 'x'", HTML)
+        self.assertIn("refreshOpenBtn()", HTML)
+        self.assertIn("shareStripUrl", HTML)
+
+    def test_copy_link_carries_invite_line(self):
+        self.assertIn("function shareLinkCopyText", HTML)
+        self.assertIn("SHARE_INVITE_LINE + '\\n' + SHARE_URL", HTML)
+        self.assertIn("copyAndReport(shareLinkCopyText(), '邀请文案和官网链接已复制'", HTML)
+        self.assertIn("data-share-copy-link title=\"复制一句邀请文案 + 官网链接\"", HTML)
 
 
 if __name__ == "__main__":
