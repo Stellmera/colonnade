@@ -79,6 +79,8 @@
   .live.off i{background:var(--faint);box-shadow:none}
   .top .ghostlink{font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap;background:transparent;cursor:pointer;font-family:inherit}
   .top .ghostlink:hover,.top .ghostlink.on{color:var(--accent-2);border-color:var(--accent)}
+  .top .ghostlink.share-top{display:inline-flex;align-items:center;justify-content:center;height:30px;width:35px;padding:0}
+  .top .share-top svg{width:15px;height:15px;display:block}
   .wsw{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);white-space:nowrap;user-select:none;cursor:pointer}
   .wsw .track{width:34px;height:19px;border-radius:999px;background:var(--line-strong);position:relative;transition:background .16s}
   .wsw .track::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .16s;box-shadow:0 1px 2px rgba(0,0,0,.18)}
@@ -451,6 +453,42 @@
   .modal .mh .mx{margin-left:auto;border:0;background:transparent;font-size:20px;color:var(--faint);line-height:1}
   .modal .mb{padding:14px 20px 6px}
   .modal .mf{padding:10px 20px 18px;display:flex;gap:8px;justify-content:flex-end}
+  /* 分享回廊：顶栏弹窗与设置「分享」页签共用同一套面板 */
+  .modal.share-modal{width:570px;max-width:calc(100vw - 32px)}
+  .modal.share-modal .mb{padding-bottom:8px}
+  .share-panel{display:flex;flex-direction:column;gap:11px}
+  .share-card{display:flex;gap:14px;align-items:center;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 10px rgba(16,26,24,.04)}
+  .share-card-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .share-card-title{font-size:15px;font-weight:600;color:var(--ink);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .share-card-desc{font-size:12px;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .share-card-src{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .share-card-src svg{width:14px;height:14px;border-radius:4px;flex-shrink:0}
+  .share-card-thumb{width:64px;height:64px;border-radius:11px;background:#0B7A63;display:grid;place-items:center;flex-shrink:0}
+  .share-card-thumb svg{width:44px;height:44px;display:block}
+  .share-link-row{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 12px;background:var(--surface);border-radius:10px}
+  .share-link-row code{flex:1;min-width:0;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .share-link-row .btn{height:28px;padding:0 10px;font-size:12px;flex-shrink:0}
+  .share-sub{font-size:12px;font-weight:600;color:var(--muted);margin-top:2px}
+  .share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .share-ch{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;transition:border-color .16s,background .16s,transform .16s;color:var(--ink-2);font-size:11.5px}
+  .share-ch:hover{border-color:var(--accent);background:var(--card);transform:translateY(-1px)}
+  .share-ch:active{transform:none}
+  .share-ch-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex-shrink:0}
+  .share-ch-ico svg{width:19px;height:19px;display:block}
+  .share-fb{min-height:18px;font-size:12px;color:var(--accent-2);line-height:1.5}
+  .share-fb.err{color:var(--danger)}
+  .share-main[hidden],.share-compose[hidden]{display:none}
+  .share-back{align-self:flex-start;border:0;background:transparent;color:var(--muted);font-size:12px;padding:2px 0;display:inline-flex;align-items:center;gap:4px}
+  .share-back:hover{color:var(--accent-2)}
+  .share-compose-head h4{margin:2px 0 3px;font-size:14.5px;font-weight:600;color:var(--ink)}
+  .share-compose-head p{margin:0;font-size:12px;color:var(--muted);line-height:1.65}
+  .share-compose-label{font-size:12px;font-weight:600;color:var(--ink-2);display:flex;flex-direction:column;gap:5px;margin-top:10px}
+  .share-compose-text{width:100%;min-height:176px;resize:vertical;line-height:1.7;font-size:13px;background:var(--card)}
+  .share-compose-meta{display:flex;justify-content:flex-end;margin-top:3px;font-size:11px;color:var(--faint)}
+  .share-compose-actions{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .share-compose-hint{margin:6px 0 0;font-size:11.5px;color:var(--faint);line-height:1.65}
+  .share-compose-hint a{color:var(--accent-2);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+  @media(max-width:520px){.share-grid{grid-template-columns:repeat(2,1fr)}}
   .contact-modal .cm-lead{margin:0 0 12px;font-size:13px;line-height:1.7;color:var(--ink-2)}
   .cm-row{display:grid;grid-template-columns:128px 1fr;gap:16px;align-items:center;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
   .cm-qr{width:128px;height:128px;padding:7px;background:#fff;border:1px solid var(--line);border-radius:10px}
@@ -737,7 +775,8 @@
     .dispatch input#dTitle{flex:1 1 100%}
     .brand small,.top .ghostlink{display:none}
     header.top{gap:10px;padding:0 12px}
-    #btnSettings{display:inline-flex;align-items:center;padding:4px 10px}
+    #btnSettings,#btnShare{display:inline-flex;align-items:center;padding:4px 10px}
+    #btnShare{padding:0;width:32px;height:28px}
     #composer{left:0 !important;padding:14px 12px 10px}
     .compose-tip{display:none}
     .compose-mid{justify-content:flex-start}
@@ -777,7 +816,8 @@
   </span>
   <span class="live" id="live"><i></i>连接中…</span>
   <button class="ghostlink" id="btnTheme" title="切换浅色 / 深色主题">☀️ 浅色</button>
-  <button class="ghostlink" id="btnSettings" title="设置：我的称呼、默认排序、桌面通知、关于">⚙ 设置</button>
+  <button class="ghostlink" id="btnSettings" title="设置：我的称呼、默认排序、桌面通知、分享、关于">⚙ 设置</button>
+  <button class="ghostlink share-top" id="btnShare" title="分享回廊" aria-label="分享回廊"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
   <a class="ghostlink" href="/api/tasks" target="_blank" rel="noopener" id="jsonLink">JSON</a>
 </header>
 
@@ -1845,6 +1885,7 @@ const SET_NAV_ICONS = {
   look: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>',
   storage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
   desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
   feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15a3 3 0 0 1-3 3H9l-4 3v-4.5A3 3 0 0 1 4 14V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3z"/><path d="M8.5 9.5h7M8.5 13h4.5"/></svg>',
   about: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'
 };
@@ -1901,6 +1942,194 @@ function bindSettingsSeg(rootSel, attr, handler){
     root.dataset.busy = '';
   });
 }
+/* 分享回廊：顶栏弹窗与设置「分享」页签共用同一套面板、文案与渠道处理 */
+const SHARE_URL = 'https://colonnade.stellmera.com/';
+const SHARE_TITLE = '回廊 Colonnade · 你的 AI 们，在同一条回廊里上班';
+const SHARE_DESC = '开源免费的多 Agent 协作平台，覆盖高阶 AI 应用与团队 AI 解决方案定制：多 AI 助手同屋派活、看进度、拍板验收，约 2 分钟装好。';
+const SHARE_MARK_SVG = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0B7A63"/><path d="M14 52V28a18 18 0 0 1 36 0v24h-9V28a9 9 0 0 0-18 0v24z" fill="#fff"/><path d="M24 52V28a8 8 0 0 1 16 0v24h-5V28a3 3 0 0 0-6 0v24z" fill="#0B7A63"/></svg>';
+const SHARE_WECHAT_TEXT = [
+  '推荐一个免费开源的本地多 Agent 协作空间：回廊 Colonnade。',
+  '把多个 AI 数字员工拉进同一个项目房间，谁在办、办到哪、卡在哪一目了然；消息、任务与文件都保存在自己电脑上，安全、便捷、高效。',
+  '官网：' + SHARE_URL
+].join('\n');
+const SHARE_MOMENTS_TEXT = [
+  '最近在用「回廊 Colonnade」：免费开源的多 Agent 协作空间。',
+  '一个项目一个房间，把豆包、Codex、Claude、Cursor、Trae 等 AI 伙伴聚在一起接力干活，谁在办、办到哪、卡在哪都看得见；人只管派活和拍板。',
+  '消息、任务与文件都保存在本地电脑，安全、便捷、高效。',
+  '官网：' + SHARE_URL
+].join('\n');
+const SHARE_XHS_TEXT = [
+  '把一堆 AI 助手管明白，我用的是这个本地协作空间✨',
+  '',
+  '回廊 Colonnade｜免费开源的多 Agent 协作空间',
+  '✅ 一个项目一个房间，谁在办、办到哪、卡在哪一眼看清',
+  '✅ 人负责派活和拍板，Agent 在房间里接力干活',
+  '✅ 消息、任务、文件都存在自己电脑，安全、便捷、高效',
+  '✅ 支持豆包工作、Codex、Claude、Cursor、Trae 等桌面 Agent',
+  '',
+  '官网：' + SHARE_URL,
+  '#AI工具 #多Agent协作 #AI效率 #开源工具 #回廊Colonnade'
+].join('\n');
+const SHARE_ICON = {
+  wechat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="11" height="8" rx="4"/><path d="M6 13l-1 2.5L8.5 13"/><circle cx="6.8" cy="9" r=".7" fill="currentColor" stroke="none"/><circle cx="10.2" cy="9" r=".7" fill="currentColor" stroke="none"/><rect x="11" y="9.5" width="9" height="6.5" rx="3"/><path d="M18 16l1 2-3-1.5"/><circle cx="14.5" cy="12.8" r=".6" fill="currentColor" stroke="none"/><circle cx="17" cy="12.8" r=".6" fill="currentColor" stroke="none"/></svg>',
+  moments: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5"/></svg>',
+  xhs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><text x="12" y="16.2" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor" stroke="none">红</text></svg>',
+  weibo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="14" r="5"/><path d="M14 9c2.8 0 5 2.2 5 5M15 6c3.9 0 7 3.1 7 7M7.6 14c.8-.8 2.1-.4 2.1.7 0 1.1-1.7 1.9-2.7 1.2-.8-.6-.2-1.4.6-1.9z"/></svg>',
+  qq: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">Q</text></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  sys: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></svg>'
+};
+const SHARE_CHANNELS = [
+  {id:'wechat', label:'微信好友', bg:'#E7F7EA', fg:'#07A857', icon:SHARE_ICON.wechat},
+  {id:'moments', label:'朋友圈', bg:'#E7F7EA', fg:'#07A857', icon:SHARE_ICON.moments},
+  {id:'xhs', label:'小红书', bg:'#FFE9EC', fg:'#FF2442', icon:SHARE_ICON.xhs},
+  {id:'weibo', label:'微博', bg:'#FFF0E4', fg:'#E8711A', icon:SHARE_ICON.weibo},
+  {id:'qq', label:'QQ', bg:'#E8F3FF', fg:'#1685F8', icon:SHARE_ICON.qq},
+  {id:'x', label:'X', bg:'#EDF1F0', fg:'#101A18', icon:SHARE_ICON.x},
+  {id:'sys', label:'系统分享', bg:'#EDF3F2', fg:'#354641', icon:SHARE_ICON.sys},
+  {id:'copy', label:'复制链接', bg:'#E3F2EE', fg:'#075D4C', icon:SHARE_ICON.copy}
+];
+const SHARE_COMPOSE = {
+  wechat: {
+    title: '分享到微信好友',
+    note: '已带入默认邀请文案和官网链接，可直接修改后再复制到微信发送。',
+    text: SHARE_WECHAT_TEXT,
+    hint: '微信不支持网页直接唤起聊天窗口；复制文案后粘贴给好友，官网链接会显示为回廊卡片。'
+  },
+  moments: {
+    title: '发布到朋友圈',
+    note: '已带入默认邀请文案和官网链接，可直接修改后再复制到朋友圈发布。',
+    text: SHARE_MOMENTS_TEXT,
+    hint: '朋友圈不支持网页直接发布：复制文案后，在微信打开官网 → 右上角 ··· → 分享到朋友圈，粘贴文案发布，官网链接会显示为卡片。'
+  },
+  xhs: {
+    title: '发布到小红书',
+    note: '已带入默认笔记文案、官网链接和话题，可直接修改后再复制到小红书发布。',
+    text: SHARE_XHS_TEXT,
+    hint: '小红书笔记不支持点击外链：文案已附官网链接与话题，发布时配上官网卡片图更容易出效果（<a href="' + SHARE_URL + 'assets/og.jpg" target="_blank" rel="noopener">查看卡片图 ↗</a>）。'
+  }
+};
+function sharePanelHtml(){
+  const chs = SHARE_CHANNELS.map(c => `<button type="button" class="share-ch" data-share-ch="${c.id}"><span class="share-ch-ico" aria-hidden="true" style="background:${c.bg};color:${c.fg}">${c.icon}</span><span>${c.label}</span></button>`).join('');
+  return `<div class="share-panel" data-share-root>
+    <div class="share-main">
+      <div class="share-card">
+        <div class="share-card-txt">
+          <div class="share-card-title">${SHARE_TITLE}</div>
+          <div class="share-card-desc">${SHARE_DESC}</div>
+          <div class="share-card-src">${SHARE_MARK_SVG}<span>回廊 Colonnade · colonnade.stellmera.com</span></div>
+        </div>
+        <div class="share-card-thumb" aria-hidden="true">${SHARE_MARK_SVG}</div>
+      </div>
+      <div class="share-link-row"><code>${SHARE_URL}</code><button type="button" class="btn ghost" data-share-ch="copy">复制链接</button></div>
+      <div class="share-sub">分享到</div>
+      <div class="share-grid">${chs}</div>
+    </div>
+    <div class="share-compose" data-share-compose hidden>
+      <button type="button" class="share-back" data-share-back>← 返回分享渠道</button>
+      <div class="share-compose-head"><h4 data-share-compose-title></h4><p data-share-compose-note></p></div>
+      <label class="share-compose-label">发布文案<textarea class="share-compose-text" data-share-compose-text maxlength="1200" spellcheck="false"></textarea></label>
+      <div class="share-compose-meta"><span data-share-compose-count>0 / 1200</span></div>
+      <div class="share-compose-actions">
+        <button type="button" class="btn primary" data-share-copy-compose>复制文案</button>
+        <button type="button" class="btn ghost" data-share-copy-link>复制链接</button>
+        <a class="btn ghost" href="${SHARE_URL}" target="_blank" rel="noopener" data-share-open-site>打开官网 ↗</a>
+      </div>
+      <p class="share-compose-hint" data-share-compose-hint></p>
+    </div>
+    <div class="share-fb" data-share-fb role="status" aria-live="polite"></div>
+  </div>`;
+}
+async function shareCopyText(text){
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return true; }
+  } catch(_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.top = '-9999px'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    const ok = document.execCommand('copy'); ta.remove();
+    return ok;
+  } catch(_) { return false; }
+}
+function bindSharePanel(root){
+  if (!root) return;
+  const main = root.querySelector('.share-main');
+  const comp = root.querySelector('[data-share-compose]');
+  const fb = root.querySelector('[data-share-fb]');
+  const title = root.querySelector('[data-share-compose-title]');
+  const note = root.querySelector('[data-share-compose-note]');
+  const area = root.querySelector('[data-share-compose-text]');
+  const count = root.querySelector('[data-share-compose-count]');
+  const hint = root.querySelector('[data-share-compose-hint]');
+  const setFb = (msg, err) => {
+    if (fb) { fb.textContent = msg || ''; fb.className = 'share-fb' + (err ? ' err' : ''); }
+  };
+  const updCount = () => { if (count && area) count.textContent = area.value.length + ' / 1200'; };
+  const copyAndReport = async (text, okMsg, failMsg) => {
+    const ok = await shareCopyText(text);
+    setFb(ok ? okMsg : failMsg, !ok);
+    if (ok) toast(okMsg);
+  };
+  const openCompose = ch => {
+    const cfg = SHARE_COMPOSE[ch]; if (!cfg || !comp) return;
+    main.hidden = true; comp.hidden = false; comp.dataset.ch = ch;
+    title.textContent = cfg.title; note.textContent = cfg.note;
+    area.value = cfg.text; hint.innerHTML = cfg.hint; updCount(); setFb('');
+  };
+  const closeCompose = () => {
+    comp.hidden = true; main.hidden = false; comp.dataset.ch = '';
+    area.value = ''; updCount(); setFb('');
+  };
+  root.querySelectorAll('[data-share-ch]').forEach(btn => btn.onclick = () => {
+    const ch = btn.dataset.shareCh;
+    if (ch === 'copy') {
+      copyAndReport(SHARE_URL, '官网链接已复制', '复制失败，请手动复制链接');
+      return;
+    }
+    if (ch === 'sys') {
+      if (navigator.share) {
+        navigator.share({title: SHARE_TITLE, text: SHARE_TITLE + '\n' + SHARE_DESC + '\n' + SHARE_URL, url: SHARE_URL})
+          .then(() => setFb('已调起系统分享', false))
+          .catch(err => { if (err && err.name === 'AbortError') return; setFb('系统分享未完成，可复制链接手动分享', true); });
+      } else {
+        copyAndReport(SHARE_URL, '当前浏览器不支持系统分享，已复制官网链接', '当前浏览器不支持系统分享，请手动复制链接');
+      }
+      return;
+    }
+    if (SHARE_COMPOSE[ch]) { openCompose(ch); return; }
+    const links = {
+      weibo: 'https://service.weibo.com/share/share.php?url=' + encodeURIComponent(SHARE_URL) + '&title=' + encodeURIComponent(SHARE_TITLE + ' ' + SHARE_DESC),
+      qq: 'https://connect.qq.com/widget/shareqq/index.html?url=' + encodeURIComponent(SHARE_URL) + '&title=' + encodeURIComponent(SHARE_TITLE) + '&summary=' + encodeURIComponent(SHARE_DESC),
+      x: 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(SHARE_URL) + '&text=' + encodeURIComponent(SHARE_TITLE + ' ' + SHARE_DESC)
+    };
+    if (!links[ch]) return;
+    const w = window.open(links[ch], '_blank');
+    if (!w) { setFb('浏览器拦截了新窗口，请允许弹窗后重试', true); return; }
+    try { w.opener = null; } catch(_) {}
+    setFb('已打开分享页，登录后即可发布', false);
+  });
+  const back = root.querySelector('[data-share-back]');
+  if (back) back.onclick = closeCompose;
+  if (area) area.addEventListener('input', () => { updCount(); setFb(''); });
+  const copyComp = root.querySelector('[data-share-copy-compose]');
+  if (copyComp) copyComp.onclick = () => {
+    const text = area.value.trim();
+    if (!text) { setFb('先写点发布文案再复制', true); area.focus(); return; }
+    copyAndReport(text, '发布文案已复制，去粘贴发布吧', '复制失败，请手动选中文案复制');
+  };
+  const copyLink = root.querySelector('[data-share-copy-link]');
+  if (copyLink) copyLink.onclick = () => copyAndReport(SHARE_URL, '官网链接已复制', '复制失败，请手动复制链接');
+  updCount();
+}
+function openShareModal(){
+  openModal(`<div class="mh"><h3>分享回廊</h3><button type="button" class="mx" onclick="closeModal()" aria-label="关闭">×</button></div>
+    <div class="mb">${sharePanelHtml()}</div>
+    <div class="mf"><button type="button" class="btn ghost" onclick="closeModal()">关闭</button></div>`, 'share-modal');
+  bindSharePanel($('#modal'));
+}
+
 function openSettingsModal(){
   const s = state.settings || {};
   const curSort = SORT_UI[s.sort_default] ? s.sort_default : 'latest';
@@ -1911,7 +2140,7 @@ function openSettingsModal(){
   const autoOn = s.auto_expand !== false && s.auto_expand !== '0';
   const ver = s.version || state.version || '—';
   const home = s.home || '';
-  const navMain = [['usage','使用习惯',SET_NAV_ICONS.usage],['notify','通知',SET_NAV_ICONS.notify],['look','外观',SET_NAV_ICONS.look],['storage','存储',SET_NAV_ICONS.storage],['desktop','桌面',SET_NAV_ICONS.desktop]]
+  const navMain = [['usage','使用习惯',SET_NAV_ICONS.usage],['notify','通知',SET_NAV_ICONS.notify],['look','外观',SET_NAV_ICONS.look],['storage','存储',SET_NAV_ICONS.storage],['desktop','桌面',SET_NAV_ICONS.desktop],['share','分享',SET_NAV_ICONS.share]]
     .map(([id,label,icon]) => `<button type="button" data-setpane="${id}" aria-controls="pane-${id}">${icon}<span>${label}</span></button>`).join('');
   const navAbout = `<button type="button" data-setpane="feedback" aria-controls="pane-feedback">${SET_NAV_ICONS.feedback}<span>反馈与建议</span></button>` +
     `<button type="button" data-setpane="about" aria-controls="pane-about">${SET_NAV_ICONS.about}<span>关于</span></button>`;
@@ -2012,6 +2241,10 @@ function openSettingsModal(){
               </div>
             </div>
           </div>
+        </section>
+        <section class="set-pane" id="pane-share" data-pane="share" aria-labelledby="setH-share">
+          <div class="set-pane-head"><h2 id="setH-share">分享回廊</h2><p>把回廊推荐给朋友和同行。分享出去的是回廊官网卡片链接，自带品牌图标、标题和简介；微信好友、朋友圈与小红书还会带入可修改的邀请文案。</p></div>
+          <div class="set-pane-body">${sharePanelHtml()}</div>
         </section>
         <section class="set-pane" id="pane-feedback" data-pane="feedback" aria-labelledby="setH-feedback">
           <div class="set-pane-head"><h2 id="setH-feedback">反馈与建议</h2><p>需求、问题或想法都可以直接说。提交时自动带上「回廊」来源、版本与系统 / 浏览器信息，只在你点击发送时上传下面的内容，不读取你的房间、消息与任务数据。</p></div>
@@ -2178,9 +2411,10 @@ function openSettingsModal(){
   };
 
   initFeedbackPane();
+  bindSharePanel($('#pane-share'));
   const aboutFb = $('#aboutFeedbackLink'); if (aboutFb) aboutFb.onclick = () => showSettingsPane('feedback');
 
-  const startPane = ['usage','notify','look','storage','desktop','feedback','about'].includes(state.settingsPane) ? state.settingsPane : 'usage';
+  const startPane = ['usage','notify','look','storage','desktop','share','feedback','about'].includes(state.settingsPane) ? state.settingsPane : 'usage';
   showSettingsPane(startPane);
   if (startPane === 'usage') setTimeout(() => { const el = $('#setHumanName'); if (el && document.activeElement === document.body) el.focus(); }, 30);
 }
@@ -2908,6 +3142,7 @@ $('#addRoom').onclick = () => openRoomModal(null);
 $('#memberHelp').onclick = () => { if (state.room) openInvite(); else toast('先进一个房间'); };
 $('#btnRoomEdit').onclick = () => state.room && !state.room.archived && openRoomModal(state.room);
 $('#btnSettings').onclick = openSettingsModal;
+$('#btnShare').onclick = openShareModal;
 $('#btnTheme').onclick = toggleTheme;
 $('#btnCopyInvite').onclick = () => state.room && !state.room.archived && openInvite();
 $('#btnExportRoom').onclick = () => state.room && exportRoom(state.project);
