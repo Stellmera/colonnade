@@ -144,23 +144,29 @@
   .room:hover .r-grip{opacity:.65}
   .room[draggable="true"]{cursor:grab}
   .room.dragging{opacity:.45}
-  .ph-dot{width:7px;height:6px;border-radius:50%;flex-shrink:0;background:var(--faint);box-sizing:border-box;display:inline-block}
+  .ph-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:var(--faint);box-sizing:border-box;display:inline-block}
   .ph-dot.ph-kickoff{background:var(--accent)}
   .ph-dot.ph-sprint{background:var(--sand)}
   .ph-dot.ph-wrap{background:var(--accent-2)}
   .ph-dot.ph-maintain{background:var(--muted)}
   .ph-dot.ph-rest{background:transparent;border:1.5px solid var(--faint)}
   .ph-dot.ph-sealed{background:var(--ink-2)}
-  .r-phase{border:0;background:transparent;padding:0 2px;border-radius:4px;font-family:inherit;font-size:10px;font-weight:600;line-height:1.5;flex-shrink:0;cursor:pointer}
-  .r-phase:hover{background:var(--surface-2)}
-  .r-phase.ph-kickoff{color:var(--accent-2)}
-  .r-phase.ph-sprint{color:var(--sand-ink)}
-  .r-phase.ph-wrap{color:var(--accent-2)}
-  .r-phase.ph-maintain{color:var(--muted)}
-  .r-phase.ph-rest{color:var(--faint)}
-  .r-phase.ph-sealed{color:var(--ink-2)}
-  .room.on .r-phase:hover{background:var(--card)}
-  .room .r-meta{display:flex;align-items:center;gap:4px;min-width:0;padding-left:12px;font-size:10.5px;color:var(--faint);line-height:1.45;white-space:nowrap}
+  /* 房间阶段的状态色：用于侧栏状态按钮、大厅与房间页状态标签 */
+  .ph-kickoff{--ph-bg:var(--accent-soft);--ph-fg:var(--accent-2);--ph-bd:rgba(11,122,99,.22)}
+  .ph-sprint{--ph-bg:var(--sand-soft);--ph-fg:var(--sand-ink);--ph-bd:rgba(242,162,92,.48)}
+  .ph-wrap{--ph-bg:#D5EAE4;--ph-fg:var(--accent-2);--ph-bd:rgba(11,122,99,.34)}
+  .ph-maintain{--ph-bg:var(--surface-2);--ph-fg:var(--ink-2);--ph-bd:var(--line-strong)}
+  .ph-rest{--ph-bg:transparent;--ph-fg:var(--muted);--ph-bd:var(--line-strong)}
+  .ph-sealed{--ph-bg:var(--surface);--ph-fg:var(--ink);--ph-bd:var(--ink-2)}
+  :root[data-theme="dark"] .ph-kickoff{--ph-bd:rgba(95,211,184,.24)}
+  :root[data-theme="dark"] .ph-sprint{--ph-bd:rgba(224,154,91,.42)}
+  :root[data-theme="dark"] .ph-wrap{--ph-bg:#123A33;--ph-bd:rgba(95,211,184,.38)}
+  :root[data-theme="dark"] .ph-sealed{--ph-bg:var(--surface-2);--ph-bd:var(--line-strong)}
+  .r-phase{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border:1px solid var(--ph-bd);border-radius:6px;background:var(--ph-bg);color:var(--ph-fg);font-family:inherit;font-size:11px;font-weight:600;line-height:1;flex-shrink:0;cursor:pointer;transition:filter .16s,border-color .16s}
+  .r-phase .ph-dot{width:6px;height:6px}
+  .r-phase.ph-rest{border-style:dashed}
+  .r-phase:hover{filter:brightness(.97);border-color:var(--ph-fg)}
+  .room .r-meta{display:flex;align-items:center;gap:4px;min-width:0;padding-left:0;font-size:10.5px;color:var(--faint);line-height:1.45;white-space:nowrap}
   .room .r-key{font-family:var(--mono);font-size:10px;overflow:hidden;text-overflow:ellipsis;flex-shrink:1;max-width:88px}
   .room .r-sub{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
   .room .room-menu{margin-left:auto;border:0;background:transparent;color:var(--faint);font-size:14px;line-height:1;padding:0 2px;border-radius:4px;opacity:0;pointer-events:none;cursor:pointer}
@@ -402,10 +408,21 @@
   .room-pop .rp-action:disabled:hover{background:transparent;color:var(--ink-2)}
   .room-pop .rp-sep{height:1px;background:var(--line);margin:4px 3px}
   .room-pop .rp-check{margin-left:auto;color:var(--accent-2);font-size:11px}
-  .chip.phase-chip{background:var(--surface);color:var(--ink-2);gap:4px}
+  .chip.phase-chip{gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border:1px solid var(--ph-bd);background:var(--ph-bg);color:var(--ph-fg)}
+  .chip.phase-chip[data-ph="kickoff"]{--ph-bg:var(--accent-soft);--ph-fg:var(--accent-2);--ph-bd:rgba(11,122,99,.22)}
+  .chip.phase-chip[data-ph="sprint"]{--ph-bg:var(--sand-soft);--ph-fg:var(--sand-ink);--ph-bd:rgba(242,162,92,.48)}
+  .chip.phase-chip[data-ph="wrap"]{--ph-bg:#D5EAE4;--ph-fg:var(--accent-2);--ph-bd:rgba(11,122,99,.34)}
+  .chip.phase-chip[data-ph="maintain"]{--ph-bg:var(--surface-2);--ph-fg:var(--ink-2);--ph-bd:var(--line-strong)}
+  .chip.phase-chip[data-ph="rest"]{--ph-bg:transparent;--ph-fg:var(--muted);--ph-bd:var(--line-strong)}
+  .chip.phase-chip[data-ph="sealed"]{--ph-bg:var(--surface);--ph-fg:var(--ink);--ph-bd:var(--ink-2)}
+  :root[data-theme="dark"] .chip.phase-chip[data-ph="kickoff"]{--ph-bd:rgba(95,211,184,.24)}
+  :root[data-theme="dark"] .chip.phase-chip[data-ph="sprint"]{--ph-bd:rgba(224,154,91,.42)}
+  :root[data-theme="dark"] .chip.phase-chip[data-ph="wrap"]{--ph-bg:#123A33;--ph-bd:rgba(95,211,184,.38)}
+  :root[data-theme="dark"] .chip.phase-chip[data-ph="sealed"]{--ph-bg:var(--surface-2);--ph-bd:var(--line-strong)}
   .chip.phase-chip .ph-dot{width:6px;height:6px}
-  button.chip.phase-btn{border:0;cursor:pointer}
-  button.chip.phase-btn:hover{background:var(--surface-2)}
+  .chip.phase-chip.ph-rest{border-style:dashed}
+  button.chip.phase-btn{border:1px solid var(--ph-bd);cursor:pointer;transition:filter .16s,border-color .16s}
+  button.chip.phase-btn:hover{filter:brightness(.97);border-color:var(--ph-fg)}
   .t-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
   .pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
   .pill.waiting{background:var(--sand);color:#fff}
@@ -1294,8 +1311,8 @@ function roomPhaseKey(r){ return ROOM_PHASE_UI[r && r.phase] ? r.phase : 'kickof
 function phaseChip(r, clickable){
   const key = roomPhaseKey(r), ui = ROOM_PHASE_UI[key];
   const inner = `<span class="ph-dot ${ui.cls}"></span>${esc(ui.label)}`;
-  if (clickable) return `<button type="button" class="chip phase-chip phase-btn" data-phase-btn="${esc(r.key)}" title="${esc(ui.desc)}。点击切换状态">${inner}</button>`;
-  return `<span class="chip phase-chip" title="${esc(ui.desc)}">${inner}</span>`;
+  if (clickable) return `<button type="button" class="chip phase-chip phase-btn" data-ph="${key}" data-phase-btn="${esc(r.key)}" title="${esc(ui.desc)}。点击切换状态">${inner}</button>`;
+  return `<span class="chip phase-chip" data-ph="${key}" title="${esc(ui.desc)}">${inner}</span>`;
 }
 function roomSubLine(r){
   const ph = roomPhaseKey(r), s = r.stats || {};
@@ -1449,9 +1466,8 @@ function renderAside(){
     return `<div class="room${quiet} ${r.key === state.project ? 'on' : ''}" data-room="${esc(r.key)}" draggable="${state.roomSortMode === 'manual' ? 'true' : 'false'}" title="${state.roomSortMode === 'manual' ? '点击进入房间；拖动可调整顺序' : '点击进入房间'}">
       <span class="r-grip" aria-hidden="true">⋮⋮</span>
       <div class="r-top">
-        <span class="ph-dot ${ui.cls}"></span>
         <span class="r-name" title="${esc(r.name)}">${esc(r.name)}</span>
-        <button type="button" class="r-phase ${ui.cls}" data-phase-btn="${esc(r.key)}" title="${esc(ui.label)}：${esc(ui.desc)}。点击切换状态">${esc(ui.label)}</button>
+        <button type="button" class="r-phase ${ui.cls}" data-phase-btn="${esc(r.key)}" title="${esc(ui.label)}：${esc(ui.desc)}。点击切换状态"><span class="ph-dot ${ui.cls}"></span>${esc(ui.label)}</button>
         ${badge}
       </div>
       <div class="r-meta">
