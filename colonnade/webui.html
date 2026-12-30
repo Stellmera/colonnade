@@ -579,6 +579,96 @@
   .field .ferr{font-size:12px;color:var(--danger);margin-top:4px}
   .field.chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
   .field.chk input{width:16px;height:16px}
+  /* 房间设置：参考西窗设置窗口的胶囊页签、内嵌表单与柔和底栏 */
+  .modal.room-set-modal{width:640px;max-width:calc(100vw - 32px);height:600px;max-height:calc(100vh - 40px);padding:0;overflow:hidden;border:1px solid var(--line);box-shadow:0 28px 70px rgba(10,31,27,.26)}
+  :root[data-theme="dark"] .modal.room-set-modal{box-shadow:0 28px 70px rgba(0,0,0,.62)}
+  .rs-shell{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;background:var(--card)}
+  .rs-head{display:flex;align-items:center;gap:12px;padding:20px 22px 12px;flex-shrink:0}
+  .rs-mark{width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent-2);display:grid;place-items:center;flex-shrink:0}
+  .rs-mark svg{width:18px;height:18px;display:block}
+  .rs-heading{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .rs-heading h3{margin:0;font-size:16px;font-weight:600;letter-spacing:.01em;line-height:1.35;color:var(--ink)}
+  .rs-sub{font-size:11.5px;color:var(--faint);line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rs-close{margin-left:auto;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--faint);display:grid;place-items:center;flex-shrink:0;transition:background .16s,color .16s}
+  .rs-close:hover{background:var(--surface);color:var(--ink)}
+  .rs-close svg{width:18px;height:18px;display:block}
+  .rs-tabs-wrap{padding:0 22px;flex-shrink:0}
+  .rs-tabs{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:var(--surface);max-width:100%}
+  .rs-tab{height:28px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap;display:inline-flex;align-items:center;transition:background .16s,color .16s}
+  .rs-tab:hover{color:var(--ink)}
+  .rs-tab.on{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+  .rs-body{flex:1;min-height:0;overflow:auto;padding:16px 22px 14px}
+  .rs-body::-webkit-scrollbar{width:8px}
+  .rs-body::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px}
+  .rs-pane{display:none}
+  .rs-pane.on{display:block;animation:rsPaneIn .16s ease-out}
+  @keyframes rsPaneIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .rs-lead{margin:0 0 13px;font-size:12px;line-height:1.7;color:var(--muted)}
+  .rs-fields{display:flex;flex-direction:column;gap:13px}
+  .rs-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:12px;row-gap:6px;align-items:end}
+  .rs-field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .rs-label{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--ink-2);line-height:1.45}
+  .rs-req{color:var(--danger);font-weight:500}
+  .rs-opt{color:var(--faint);font-weight:400;font-size:11px}
+  .rs-field input[type=text],.rs-field textarea,.rs-field select{width:100%;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-size:13px;line-height:1.5;transition:border-color .16s,box-shadow .16s,background .16s}
+  .rs-field textarea{height:auto;min-height:78px;padding:9px 12px;resize:vertical;line-height:1.65}
+  .rs-field input[type=text]:focus,.rs-field textarea:focus{background:var(--card);border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,122,99,.14)}
+  .rs-field input[type=text]::placeholder,.rs-field textarea::placeholder{color:var(--faint)}
+  .rs-hint{font-size:11px;color:var(--faint);line-height:1.65}
+  .rs-key-hint{grid-column:2;margin-top:-1px}
+  .rs-code{display:block;margin-top:3px;padding:4px 7px;border-radius:6px;background:var(--surface);font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap;overflow-x:auto;line-height:1.55;scrollbar-width:none}
+  .rs-hint-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .rs-phase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .rs-phase-opt{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:10px 10px 10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:left;transition:border-color .16s,background .16s}
+  .rs-phase-opt:hover{border-color:var(--line-strong);background:var(--card)}
+  .rs-phase-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+  .rs-phase-opt .ph-dot{width:8px;height:8px;margin-top:5px}
+  .rs-phase-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .rs-phase-txt b{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.35}
+  .rs-phase-opt.on .rs-phase-txt b{color:var(--accent-2)}
+  .rs-phase-txt small{font-size:11px;color:var(--muted);line-height:1.45}
+  .rs-phase-ck{width:16px;height:16px;flex-shrink:0;color:var(--accent);opacity:0;margin-top:1px;transition:opacity .16s}
+  .rs-phase-ck svg{width:16px;height:16px;display:block}
+  .rs-phase-opt.on .rs-phase-ck{opacity:1}
+  .rs-toggle{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+  .rs-toggle-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .rs-toggle-txt b{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.4}
+  .rs-toggle-txt span{font-size:11px;color:var(--muted);line-height:1.55}
+  .rs-danger-card{border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:15px 16px;margin-bottom:12px}
+  .rs-danger-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .rs-danger-ico{width:28px;height:28px;border-radius:8px;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center;flex-shrink:0}
+  .rs-danger-ico svg{width:15px;height:15px;display:block}
+  .rs-danger-txt{display:flex;flex-direction:column;gap:1px}
+  .rs-danger-txt b{font-size:13px;font-weight:600;color:var(--ink);line-height:1.4}
+  .rs-danger-txt span{font-size:11px;color:var(--faint);line-height:1.5}
+  .rs-danger-lead{margin:0 0 9px;font-size:12px;line-height:1.7;color:var(--ink-2)}
+  .rs-danger-list{margin:0;padding:0 0 0 17px;font-size:11.5px;line-height:1.85;color:var(--muted)}
+  .rs-err{padding:0 22px 8px;font-size:12px;color:var(--danger);line-height:1.5}
+  .rs-foot{display:flex;align-items:center;gap:12px;padding:12px 22px 16px;flex-shrink:0;border-top:1px solid var(--line)}
+  .rs-foot-note{font-size:10.5px;color:var(--faint);line-height:1.5;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rs-foot-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .rs-btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 15px;border-radius:9px;border:1px solid transparent;font-size:12.5px;font-weight:500;white-space:nowrap;transition:background .16s,border-color .16s,color .16s}
+  .rs-btn.primary{background:var(--accent);color:#fff;font-weight:600}
+  .rs-btn.primary:hover{background:var(--accent-2)}
+  .rs-btn.primary:disabled{opacity:.5;cursor:default}
+  .rs-btn.ghost{background:var(--paper);border-color:var(--line);color:var(--ink-2)}
+  .rs-btn.ghost:hover{border-color:var(--line-strong);color:var(--ink)}
+  .rs-btn.danger{background:var(--danger-soft);color:var(--danger);font-weight:600}
+  .rs-btn.danger:hover{filter:brightness(.97)}
+  .rs-tab:focus-visible,.rs-close:focus-visible,.rs-phase-opt:focus-visible,.rs-btn:focus-visible,.rs-switch:focus-visible,.set-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media(max-width:640px){
+    .modal.room-set-modal{width:calc(100vw - 20px);max-width:calc(100vw - 20px);height:calc(100vh - 24px);max-height:none}
+    .rs-head{padding:16px 16px 10px}
+    .rs-tabs-wrap{padding:0 16px}
+    .rs-body{padding:14px 16px 12px}
+    .rs-grid{grid-template-columns:minmax(0,1fr)}
+    .rs-key-hint{grid-column:auto}
+    .rs-phase-grid{grid-template-columns:minmax(0,1fr)}
+    .rs-err{padding:0 16px 6px}
+    .rs-foot{padding:10px 16px 14px}
+    .rs-foot-note{display:none}
+    .rs-foot-actions{width:100%;justify-content:flex-end}
+  }
   /* 设置面板（双栏：左功能栏 + 右内容） */
   .modal.settings-modal{width:920px;max-width:calc(100vw - 40px);height:650px;max-height:calc(100vh - 40px);overflow:hidden;background:var(--card)}
   .set-shell{display:flex;width:100%;height:100%;min-height:0;background:var(--card)}
@@ -3100,43 +3190,146 @@ function renderStoragePane(r){
 
 function openRoomModal(room){
   const edit = !!room;
-  openModal(`<div class="mh"><h3>${edit ? '房间设置' : '新建房间'}</h3><button class="mx" onclick="closeModal()">×</button></div>
-    <div class="mb">
-      <div class="field"><label>房间名称 *</label>
-        <input type="text" id="rmName" maxlength="40" placeholder="例如：新媒体自动发布项目" value="${edit ? esc(room.name) : ''}">
+  const hasArchive = edit && !room.archived;
+  const initPhase = edit ? roomPhaseKey(room) : 'kickoff';
+  const initWatcher = edit && !!room.watcher;
+  const tabs = [['basic','基本资料'],['status','状态与协作']];
+  if (hasArchive) tabs.push(['archive','归档']);
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+  const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const ROOM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8.5L12 4v16"/><path d="M12 10h8v10"/><path d="M3 20h18"/><path d="M7.5 11.5h1M7.5 14.5h1M15.5 13.5h1M15.5 16.5h1"/></svg>';
+  const headSub = edit ? (room.name + ' · ' + room.key) : '新房间 · 先起个名字，再把成员请进来';
+  const tabHtml = tabs.map((t, i) => `<button type="button" class="rs-tab${i === 0 ? ' on' : ''}" role="tab" id="rsTab-${t[0]}" aria-controls="rsPane-${t[0]}" aria-selected="${i === 0 ? 'true' : 'false'}" data-rs-tab="${t[0]}">${t[1]}</button>`).join('');
+  const phaseHtml = ROOM_PHASE_ORDER.map(k => {
+    const u = ROOM_PHASE_UI[k];
+    return `<button type="button" class="rs-phase-opt${k === initPhase ? ' on' : ''}" role="radio" aria-checked="${k === initPhase ? 'true' : 'false'}" data-phase-opt="${k}">
+      <span class="ph-dot ${u.cls}"></span>
+      <span class="rs-phase-txt"><b>${u.label}</b><small>${u.desc}</small></span>
+      <span class="rs-phase-ck">${CHECK_SVG}</span>
+    </button>`;
+  }).join('');
+  const archiveHtml = hasArchive ? `
+    <div class="rs-pane" id="rsPane-archive" role="tabpanel" aria-labelledby="rsTab-archive" data-rs-pane="archive">
+      <div class="rs-danger-card">
+        <div class="rs-danger-head">
+          <span class="rs-danger-ico">${ARCH_LOCK_SVG}</span>
+          <div class="rs-danger-txt"><b>关闭房间（归档）</b><span>只读保留 · 可恢复</span></div>
+        </div>
+        <p class="rs-danger-lead">关闭后，Agent 立即停读停写，watcher 视为关闭；未读进度冻结不丢，历史与任务只读保留。</p>
+        <ul class="rs-danger-list">
+          <li>之后可在侧栏「已关闭（归档）」里导出房间记录</li>
+          <li>需要时随时恢复房间，恢复后继续协作</li>
+          <li>永久删除会清除房间数据，操作不可逆</li>
+        </ul>
       </div>
-      <div class="field"><label>Key（英文/拼音/中文，留空自动生成）</label>
-        <input type="text" id="rmKey" maxlength="32" placeholder="例如：media-publish（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
-        <div class="fh">Key 是房间的唯一标识，用在命令里：<span class="kbd">./bin/colon --as @你的名字 --project key send …</span>；之后可以来这里改。</div>
-      </div>
-      <div class="field"><label>项目目录（可选）</label>
-        <input type="text" id="rmRoot" placeholder="例如：~/电脑文件/工作文档/项目名" value="${edit ? esc(room.root || '') : ''}">
-        <div class="fh">只作备注/提示，告诉 Agent 这个房间对应哪份本地代码或文档。</div>
-      </div>
-      <div class="field"><label>一句话简介（可选）</label>
-        <textarea id="rmAbout" maxlength="120" placeholder="这个房间是干什么的，一句话">${edit ? esc(room.about || '') : ''}</textarea>
-      </div>
-      <div class="field"><label>阶段状态</label>
-        <select id="rmPhase">${ROOM_PHASE_ORDER.map(k => {
-          const u = ROOM_PHASE_UI[k], cur = edit ? roomPhaseKey(room) : 'kickoff';
-          return `<option value="${k}" ${k === cur ? 'selected' : ''}>${u.label} · ${u.desc}</option>`;
-        }).join('')}</select>
-        <div class="fh">${PHASE_NOTE} 新房间默认「开张」。</div>
-      </div>
-      <div class="field chk"><input type="checkbox" id="rmWatcher" ${edit && room.watcher ? 'checked' : ''}><label for="rmWatcher" style="margin:0">开启 watcher（成员自动巡回廊并响应 @ / @all；关闭则停掉）</label></div>
-      ${edit && !room.archived ? `<div class="field" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-strong)"><label>关闭房间（归档）</label>
-        <div class="fh" style="margin-bottom:8px">关闭后 Agent 立即停读停写、watcher 视为关，未读进度冻结不丢；历史只读保留，之后可在侧栏「已关闭（归档）」里导出、恢复或永久删除。</div>
-        <button type="button" class="btn danger" id="rmArchive">关闭并归档此房间</button></div>` : ''}
-      <div class="field ferr" id="rmErr" style="display:none"></div>
+      <button type="button" class="rs-btn danger" id="rmArchive">关闭并归档此房间</button>
+    </div>` : '';
+  openModal(`<div class="rs-shell">
+    <div class="rs-head">
+      <span class="rs-mark" aria-hidden="true">${ROOM_SVG}</span>
+      <div class="rs-heading"><h3>${edit ? '房间设置' : '新建房间'}</h3><span class="rs-sub" id="rsSub">${esc(headSub)}</span></div>
+      <button type="button" class="rs-close" onclick="closeModal()" aria-label="关闭">${X_SVG}</button>
     </div>
-    <div class="mf"><button class="btn ghost" onclick="closeModal()">取消</button>
-      <button class="btn primary" id="rmSave">${edit ? '保存修改' : '创建房间'}</button></div>`);
-  $('#rmName').focus();
+    <div class="rs-tabs-wrap"><div class="rs-tabs" id="rsTabs" role="tablist" aria-label="${edit ? '房间设置' : '新建房间'}">${tabHtml}</div></div>
+    <div class="rs-body">
+      <div class="rs-pane on" id="rsPane-basic" role="tabpanel" aria-labelledby="rsTab-basic" data-rs-pane="basic">
+        <div class="rs-fields">
+          <div class="rs-grid">
+            <div class="rs-field"><label class="rs-label" for="rmName">房间名称 <span class="rs-req">*</span></label>
+              <input type="text" id="rmName" maxlength="40" placeholder="例如：新媒体自动发布项目" value="${edit ? esc(room.name) : ''}">
+            </div>
+            <div class="rs-field"><label class="rs-label" for="rmKey">Key 房间标识</label>
+              <input type="text" id="rmKey" maxlength="32" placeholder="例如：media-publish（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
+            </div>
+            <div class="rs-hint rs-key-hint">Key（英文 / 拼音 / 中文）是房间的唯一标识，用在命令里；之后可以来这里改。<code class="rs-code">./bin/colon --as @你的名字 --project key send</code></div>
+          </div>
+          <div class="rs-field"><label class="rs-label" for="rmRoot">项目目录 <span class="rs-opt">可选</span></label>
+            <input type="text" id="rmRoot" placeholder="例如：~/电脑文件/工作文档/项目名" value="${edit ? esc(room.root || '') : ''}">
+            <div class="rs-hint">只作备注与提示，告诉 Agent 这个房间对应哪份本地代码或文档。</div>
+          </div>
+          <div class="rs-field"><label class="rs-label" for="rmAbout">一句话简介 <span class="rs-opt">可选</span></label>
+            <textarea id="rmAbout" maxlength="120" placeholder="这个房间是干什么的，一句话">${edit ? esc(room.about || '') : ''}</textarea>
+            <div class="rs-hint rs-hint-row"><span>大厅卡片与侧栏概况会用到这句话。</span><span id="rmAboutCount">0 / 120</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="rs-pane" id="rsPane-status" role="tabpanel" aria-labelledby="rsTab-status" data-rs-pane="status">
+        <p class="rs-lead">阶段状态用于标记进度与排序，不锁定房间、不影响 watcher；设置后也可以在侧栏直接点状态切换。</p>
+        <div class="rs-field"><div class="rs-label">阶段状态</div>
+          <div class="rs-phase-grid" role="radiogroup" aria-label="阶段状态">${phaseHtml}</div>
+          <select id="rmPhase" aria-hidden="true" tabindex="-1" style="display:none">${ROOM_PHASE_ORDER.map(k => `<option value="${k}" ${k === initPhase ? 'selected' : ''}>${ROOM_PHASE_UI[k].label} · ${ROOM_PHASE_UI[k].desc}</option>`).join('')}</select>
+          <div class="rs-hint">新房间默认「开张」；关闭归档才是只读，阶段状态随时可改。</div>
+        </div>
+        <div class="rs-field" style="margin-top:12px">
+          <div class="rs-toggle">
+            <div class="rs-toggle-txt"><b>开启 watcher</b><span>成员自动巡回廊并响应 @ / @all；关闭则停掉</span></div>
+            <button type="button" class="set-switch${initWatcher ? ' on' : ''}" id="rmWatcherBtn" role="switch" aria-checked="${initWatcher ? 'true' : 'false'}" aria-label="开启 watcher"></button>
+            <input type="checkbox" id="rmWatcher" style="display:none" ${initWatcher ? 'checked' : ''}>
+          </div>
+        </div>
+      </div>
+      ${archiveHtml}
+    </div>
+    <div class="rs-err" id="rmErr" role="alert" style="display:none"></div>
+    <div class="rs-foot">
+      <span class="rs-foot-note">回廊 Colonnade · ${edit ? esc(room.key) : '新房间'}</span>
+      <div class="rs-foot-actions">
+        <button type="button" class="rs-btn ghost" onclick="closeModal()">取消</button>
+        <button type="button" class="rs-btn primary" id="rmSave">${edit ? '保存修改' : '创建房间'}</button>
+      </div>
+    </div>
+  </div>`, 'room-set-modal');
+
+  const tabBtns = [...document.querySelectorAll('#rsTabs [data-rs-tab]')];
+  const setTab = name => {
+    tabBtns.forEach(b => { const on = b.dataset.rsTab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    document.querySelectorAll('.rs-pane').forEach(p => p.classList.toggle('on', p.dataset.rsPane === name));
+  };
+  tabBtns.forEach((b, i) => {
+    b.onclick = () => setTab(b.dataset.rsTab);
+    b.onkeydown = e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabBtns.length) % tabBtns.length;
+      tabBtns[n].focus(); setTab(tabBtns[n].dataset.rsTab);
+    };
+  });
+
+  const phaseSel = $('#rmPhase');
+  const phaseBtns = [...document.querySelectorAll('#rsPane-status [data-phase-opt]')];
+  phaseBtns.forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.phaseOpt;
+      phaseSel.value = k;
+      phaseBtns.forEach(x => {
+        const on = x === btn; x.classList.toggle('on', on); x.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    };
+  });
+
+  const wBtn = $('#rmWatcherBtn'), wChk = $('#rmWatcher');
+  wBtn.onclick = () => {
+    wChk.checked = !wChk.checked;
+    wBtn.classList.toggle('on', wChk.checked);
+    wBtn.setAttribute('aria-checked', wChk.checked ? 'true' : 'false');
+  };
+
+  const aboutEl = $('#rmAbout'), aboutCount = $('#rmAboutCount');
+  const syncAboutCount = () => { aboutCount.textContent = aboutEl.value.length + ' / 120'; };
+  aboutEl.addEventListener('input', syncAboutCount); syncAboutCount();
+
+  const nameEl = $('#rmName'), subEl = $('#rsSub');
+  nameEl.addEventListener('input', () => {
+    const nm = nameEl.value.trim();
+    subEl.textContent = edit ? ((nm || room.name) + ' · ' + room.key) : (nm ? nm + ' · 待创建' : '新房间 · 先起个名字，再把成员请进来');
+  });
+  nameEl.focus();
+
   const save = async () => {
-    const name = $('#rmName').value.trim();
+    const name = nameEl.value.trim();
     const keyIn = $('#rmKey').value.trim();
     const err = $('#rmErr'); err.style.display = 'none';
-    if (!name) { err.textContent = '先给房间起个名称'; err.style.display = 'block'; $('#rmName').focus(); return; }
+    if (!name) { err.textContent = '先给房间起个名称'; err.style.display = 'block'; setTab('basic'); nameEl.focus(); return; }
     let key = slugifyKey(keyIn);
     if (!key) key = slugifyKey(name) || ('room-' + Date.now().toString(36).slice(-4));
     if (!edit && (keyIn && key !== keyIn.toLowerCase())) { /* 由后端校验原始 key 合法性 */ }
@@ -3159,7 +3352,7 @@ function openRoomModal(room){
     else { toast('房间已创建，进去把成员请进来'); setProject(r.key); }
   };
   $('#rmSave').onclick = save;
-  if (edit && !room.archived && $('#rmArchive')) $('#rmArchive').onclick = () => { closeModal(); confirmArchiveRoom(room); };
+  if (edit && hasArchive && $('#rmArchive')) $('#rmArchive').onclick = () => { closeModal(); confirmArchiveRoom(room); };
   ['#rmName', '#rmKey'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } }));
 }
 
