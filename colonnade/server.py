@@ -61,6 +61,37 @@ def notify(title, text):
         pass
 
 
+def pick_folder(prompt="选择房间对应的本地目录"):
+    """弹本机系统的目录选择器并返回绝对路径；仅本机桌面会话可用，取消返回 canceled。"""
+    import shutil
+    import sys
+    cmds = []
+    if sys.platform == "darwin":
+        cmds.append(("osascript", ["/usr/bin/osascript", "-e", 'POSIX path of (choose folder with prompt "%s")' % prompt]))
+    elif shutil.which("zenity"):
+        cmds.append(("zenity", ["zenity", "--file-selection", "--directory", "--title", prompt]))
+    elif shutil.which("kdialog"):
+        cmds.append(("kdialog", ["kdialog", "--getexistingdirectory", os.path.expanduser("~"), "--title", prompt]))
+    if not cmds:
+        return {"error": "当前系统不支持弹窗选择目录", "hint": "请直接填写目录路径"}
+    name, argv = cmds[0]
+    try:
+        proc = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    except subprocess.TimeoutExpired:
+        return {"error": "选择目录超时", "hint": "可重新点「选择目录」，或直接填写路径"}
+    except Exception as e:
+        return {"error": "没能打开目录选择器", "hint": str(e)[:120]}
+    if proc.returncode == 0:
+        path = (proc.stdout or "").strip()
+        return {"ok": True, "path": path.rstrip("/") or "/"} if path else {"ok": True, "canceled": True}
+    err = (proc.stderr or "").strip()
+    if name == "osascript" and ("User canceled" in err or "(-128)" in err):
+        return {"ok": True, "canceled": True}
+    if name in ("zenity", "kdialog") and proc.returncode == 1:
+        return {"ok": True, "canceled": True}
+    return {"error": "没选成目录", "hint": (err.splitlines()[0] if err else "请直接填写路径")[:160]}
+
+
 def _max_msg_id():
     conn = core.connect()
     try:
@@ -369,6 +400,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(storage.clean_safe(
                     older_than_days=b.get("older_than_days"),
                     actor=b.get("actor") or core.RESERVED_HUMAN))
+            if u.path == "/api/system/pick-folder":
+                return self._json(pick_folder())
             if u.path == "/api/shortcut":
                 url = "http://127.0.0.1:%d/" % PORT
                 proj = (b.get("project") or "").strip()

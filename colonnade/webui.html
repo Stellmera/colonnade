@@ -610,10 +610,15 @@
   .rs-close:hover{background:var(--surface);color:var(--ink)}
   .rs-close svg{width:18px;height:18px;display:block}
   .rs-tabs-wrap{padding:0 22px;flex-shrink:0}
-  .rs-tabs{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:10px;background:var(--surface);max-width:100%}
-  .rs-tab{height:28px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:12px;font-weight:400;white-space:nowrap;display:inline-flex;align-items:center;transition:background .16s,color .16s}
-  .rs-tab:hover{color:var(--ink)}
-  .rs-tab.on{background:var(--accent-soft);color:var(--accent-2);font-weight:600}
+  .rs-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%}
+  .rs-tab{height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--muted);font-size:13px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 1px 2px rgba(16,26,24,.03);transition:background .16s,border-color .16s,color .16s,box-shadow .16s}
+  .rs-tab:hover{border-color:var(--line-strong);background:var(--card);color:var(--ink-2)}
+  .rs-tab.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2);font-weight:600;box-shadow:inset 0 0 0 1px rgba(11,122,99,.10),0 3px 10px rgba(11,122,99,.08)}
+  :root[data-theme="dark"] .rs-tab{box-shadow:none}
+  :root[data-theme="dark"] .rs-tab.on{box-shadow:inset 0 0 0 1px rgba(95,211,184,.12)}
+  .rs-tab-ico{width:16px;height:16px;display:inline-grid;place-items:center;flex-shrink:0;opacity:.8}
+  .rs-tab.on .rs-tab-ico{opacity:1}
+  .rs-tab-ico svg{width:16px;height:16px;display:block}
   .rs-body{flex:1;min-height:0;overflow:auto;padding:16px 22px 14px}
   .rs-body::-webkit-scrollbar{width:8px}
   .rs-body::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px}
@@ -632,8 +637,17 @@
   .rs-field input[type=text]:focus,.rs-field textarea:focus{background:var(--card);border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,122,99,.14)}
   .rs-field input[type=text]::placeholder,.rs-field textarea::placeholder{color:var(--faint)}
   .rs-hint{font-size:11px;color:var(--faint);line-height:1.65}
+  .rs-name-hint{grid-column:1;margin-top:-1px}
   .rs-key-hint{grid-column:2;margin-top:-1px}
-  .rs-code{display:block;margin-top:3px;padding:4px 7px;border-radius:6px;background:var(--surface);font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap;overflow-x:auto;line-height:1.55;scrollbar-width:none}
+  .rs-path-row{display:flex;align-items:center;gap:8px}
+  .rs-path-row input[type=text]{flex:1;min-width:0}
+  .rs-pick-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);color:var(--ink-2);font-family:inherit;font-size:12.5px;font-weight:500;white-space:nowrap;flex-shrink:0;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+  .rs-pick-btn:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-2)}
+  .rs-pick-btn:disabled{opacity:.6;cursor:default}
+  .rs-pick-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .rs-pick-btn.busy .rs-pick-ico{opacity:.45}
+  .rs-pick-ico{width:16px;height:16px;display:inline-grid;place-items:center;flex-shrink:0}
+  .rs-pick-ico svg{width:16px;height:16px;display:block}
   .rs-hint-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .rs-phase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .rs-phase-opt{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:10px 10px 10px 11px;border:1px solid var(--line);border-radius:10px;background:var(--paper);text-align:left;transition:border-color .16s,background .16s}
@@ -679,7 +693,9 @@
     .rs-tabs-wrap{padding:0 16px}
     .rs-body{padding:14px 16px 12px}
     .rs-grid{grid-template-columns:minmax(0,1fr)}
-    .rs-key-hint{grid-column:auto}
+    .rs-name-hint,.rs-key-hint{grid-column:auto}
+    .rs-tabs{gap:6px}
+    .rs-tab{height:36px;padding:0 8px;font-size:12.5px;gap:5px}
     .rs-phase-grid{grid-template-columns:minmax(0,1fr)}
     .rs-err{padding:0 16px 6px}
     .rs-foot{padding:10px 16px 14px}
@@ -3214,8 +3230,14 @@ function openRoomModal(room){
   const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
   const X_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const ROOM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8.5L12 4v16"/><path d="M12 10h8v10"/><path d="M3 20h18"/><path d="M7.5 11.5h1M7.5 14.5h1M15.5 13.5h1M15.5 16.5h1"/></svg>';
+  const FOLDER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v7.5A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>';
+  const TAB_ICONS = {
+    basic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="15" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h4.5"/></svg>',
+    status: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5v15"/><path d="M6 5.5h11l-2.2 4 2.2 4H6"/></svg>',
+    archive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v4H4z"/><path d="M5.5 9v9.5a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9"/><path d="M9.5 13h5"/></svg>'
+  };
   const headSub = edit ? (room.name + ' · ' + room.key) : '新房间 · 先起个名字，再把成员请进来';
-  const tabHtml = tabs.map((t, i) => `<button type="button" class="rs-tab${i === 0 ? ' on' : ''}" role="tab" id="rsTab-${t[0]}" aria-controls="rsPane-${t[0]}" aria-selected="${i === 0 ? 'true' : 'false'}" data-rs-tab="${t[0]}">${t[1]}</button>`).join('');
+  const tabHtml = tabs.map((t, i) => `<button type="button" class="rs-tab${i === 0 ? ' on' : ''}" role="tab" id="rsTab-${t[0]}" aria-controls="rsPane-${t[0]}" aria-selected="${i === 0 ? 'true' : 'false'}" data-rs-tab="${t[0]}"><span class="rs-tab-ico" aria-hidden="true">${TAB_ICONS[t[0]]}</span><span>${t[1]}</span></button>`).join('');
   const phaseHtml = ROOM_PHASE_ORDER.map(k => {
     const u = ROOM_PHASE_UI[k];
     return `<button type="button" class="rs-phase-opt${k === initPhase ? ' on' : ''}" role="radio" aria-checked="${k === initPhase ? 'true' : 'false'}" data-phase-opt="${k}">
@@ -3252,16 +3274,20 @@ function openRoomModal(room){
         <div class="rs-fields">
           <div class="rs-grid">
             <div class="rs-field"><label class="rs-label" for="rmName">房间名称 <span class="rs-req">*</span></label>
-              <input type="text" id="rmName" maxlength="40" placeholder="例如：新媒体自动发布项目" value="${edit ? esc(room.name) : ''}">
+              <input type="text" id="rmName" maxlength="24" placeholder="例如：新媒体自动发布项目" value="${edit ? esc(room.name) : ''}">
             </div>
             <div class="rs-field"><label class="rs-label" for="rmKey">Key 房间标识</label>
               <input type="text" id="rmKey" maxlength="32" placeholder="例如：media-publish（不填就按名称自动生成）" value="${edit ? esc(room.key) : ''}">
             </div>
-            <div class="rs-hint rs-key-hint">Key（英文 / 拼音 / 中文）是房间的唯一标识，用在命令里；之后可以来这里改。<code class="rs-code">./bin/colon --as @你的名字 --project key send</code></div>
+            <div class="rs-hint rs-name-hint">房间总名称，2-24 个字之间。</div>
+            <div class="rs-hint rs-key-hint">Key（英文 / 拼音 / 中文）是房间唯一标识，用在命令里。</div>
           </div>
           <div class="rs-field"><label class="rs-label" for="rmRoot">项目目录 <span class="rs-opt">可选</span></label>
-            <input type="text" id="rmRoot" placeholder="例如：~/电脑文件/工作文档/项目名" value="${edit ? esc(room.root || '') : ''}">
-            <div class="rs-hint">只作备注与提示，告诉 Agent 这个房间对应哪份本地代码或文档。</div>
+            <div class="rs-path-row">
+              <input type="text" id="rmRoot" placeholder="例如：~/电脑文件/工作文档/项目名" value="${edit ? esc(room.root || '') : ''}">
+              <button type="button" class="rs-pick-btn" id="rmPickDir" title="打开系统目录选择器"><span class="rs-pick-ico" aria-hidden="true">${FOLDER_SVG}</span><span class="rs-pick-label">选择目录</span></button>
+            </div>
+            <div class="rs-hint" id="rmRootHint">选择或者填写路径，只作备注与提示，告诉 Agent 这个房间对应本地哪个目录内的文件资料。</div>
           </div>
           <div class="rs-field"><label class="rs-label" for="rmAbout">一句话简介 <span class="rs-opt">可选</span></label>
             <textarea id="rmAbout" maxlength="120" placeholder="这个房间是干什么的，一句话">${edit ? esc(room.about || '') : ''}</textarea>
@@ -3341,11 +3367,29 @@ function openRoomModal(room){
   });
   nameEl.focus();
 
+  const rootEl = $('#rmRoot'), pickBtn = $('#rmPickDir'), pickLabel = pickBtn ? pickBtn.querySelector('.rs-pick-label') : null;
+  if (pickBtn) pickBtn.onclick = async () => {
+    if (pickBtn.disabled) return;
+    const orig = pickLabel ? pickLabel.textContent : '';
+    pickBtn.disabled = true; pickBtn.classList.add('busy');
+    if (pickLabel) pickLabel.textContent = '等待选择…';
+    try {
+      const r = await post('/api/system/pick-folder', {});
+      if (r && r.error) toast('没选成目录：' + r.error + (r.hint ? '（' + r.hint + '）' : ''));
+      else if (r && r.path) { rootEl.value = r.path; rootEl.focus(); rootEl.dispatchEvent(new Event('input', {bubbles:true})); }
+    } catch (_) {
+      toast('目录选择器没打开，请直接填写路径');
+    }
+    pickBtn.disabled = false; pickBtn.classList.remove('busy');
+    if (pickLabel) pickLabel.textContent = orig;
+  };
+
   const save = async () => {
     const name = nameEl.value.trim();
     const keyIn = $('#rmKey').value.trim();
     const err = $('#rmErr'); err.style.display = 'none';
     if (!name) { err.textContent = '先给房间起个名称'; err.style.display = 'block'; setTab('basic'); nameEl.focus(); return; }
+    if (name.length < 2 || name.length > 24) { err.textContent = '房间名称要在 2-24 个字之间'; err.style.display = 'block'; setTab('basic'); nameEl.focus(); return; }
     let key = slugifyKey(keyIn);
     if (!key) key = slugifyKey(name) || ('room-' + Date.now().toString(36).slice(-4));
     if (!edit && (keyIn && key !== keyIn.toLowerCase())) { /* 由后端校验原始 key 合法性 */ }
