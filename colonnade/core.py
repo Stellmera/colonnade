@@ -99,7 +99,10 @@ CREATE TABLE IF NOT EXISTS projects (
   root    TEXT,
   created TEXT NOT NULL,
   archived_at TEXT,
-  archived_by TEXT
+  archived_by TEXT,
+  phase TEXT NOT NULL DEFAULT 'kickoff',
+  phase_changed_at TEXT,
+  sort_rank INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS agents (
   name      TEXT PRIMARY KEY,
@@ -277,8 +280,37 @@ def _migrate_room_seq(conn):
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_wire_proj_seq ON wire(project_id, seq)")
 
 
+def _phase_or_default(value):
+    return value if value in ROOM_PHASES else DEFAULT_ROOM_PHASE
+
+
+def _migrate_room_phases(conn):
+    """老库升级：补房间阶段状态与排序序号，并按用户确认的初始口径回填现有 6 个房间。"""
+    ts = now_str()
+    mapping = {
+        "signet": "sprint",
+        "sign": "wrap",
+        "website": "maintain",
+        "docket": "sealed",
+        "colonnade": "rest",
+        "sp-english": "rest",
+    }
+    seed_order = ["signet", "sign", "website", "docket", "colonnade", "sp-english"]
+    rows = conn.execute("SELECT id, key FROM projects WHERE key != 'default' ORDER BY id").fetchall()
+    keys = [r["key"] for r in rows]
+    known = [k for k in seed_order if k in keys]
+    ranked = known + [k for k in keys if k not in known]
+    for i, key in enumerate(ranked, 1):
+        phase = mapping.get(key, DEFAULT_ROOM_PHASE)
+        conn.execute(
+            "UPDATE projects SET phase=?, phase_changed_at=?, sort_rank=? WHERE key=?",
+            (phase, ts, i * 10, key),
+        )
+    conn.execute("UPDATE projects SET sort_rank=0 WHERE key='default'")
+
+
 def _migrate(conn):
-    """老库升级：projects 加 watcher / about 列；messages / wire 加房间内 seq。"""
+    """老库升级：projects 加 watcher / about / 阶段状态 / 排序序号；messages / wire 加房间内 seq。"""
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(projects)").fetchall()}
     if "watcher" not in cols:
         conn.execute("ALTER TABLE projects ADD COLUMN watcher INTEGER NOT NULL DEFAULT 0")
@@ -288,6 +320,17 @@ def _migrate(conn):
         conn.execute("ALTER TABLE projects ADD COLUMN archived_at TEXT")
     if "archived_by" not in cols:
         conn.execute("ALTER TABLE projects ADD COLUMN archived_by TEXT")
+    if "phase" not in cols:
+        conn.execute("ALTER TABLE projects ADD COLUMN phase TEXT NOT NULL DEFAULT 'kickoff'")
+        conn.execute("ALTER TABLE projects ADD COLUMN phase_changed_at TEXT")
+        conn.execute("ALTER TABLE projects ADD COLUMN sort_rank INTEGER NOT NULL DEFAULT 0")
+        _migrate_room_phases(conn)
+    else:
+        if "phase_changed_at" not in cols:
+            conn.execute("ALTER TABLE projects ADD COLUMN phase_changed_at TEXT")
+        if "sort_rank" not in cols:
+            conn.execute("ALTER TABLE projects ADD COLUMN sort_rank INTEGER NOT NULL DEFAULT 0")
+            _migrate_room_phases(conn)
     _migrate_room_seq(conn)
 
 
@@ -314,6 +357,17 @@ def init_db():
 DEFAULT_HUMAN_NAME = "human"
 HUMAN_NAME_MAX = 20
 SORT_MODES = ("latest", "priority", "manual")
+DEFAULT_ROOM_PHASE = "kickoff"
+ROOM_PHASES = {
+    "kickoff": {"label": "开张", "desc": "新房间刚挂牌，还在搭班子、定目标", "rank": 2},
+    "sprint": {"label": "冲刺", "desc": "集中火力推进，当前最需要盯", "rank": 0},
+    "wrap": {"label": "收口", "desc": "主体已完成，正在打磨、验收、收尾", "rank": 1},
+    "maintain": {"label": "值守", "desc": "已上线或常态运行，按需维护更新", "rank": 3},
+    "rest": {"label": "歇灯", "desc": "暂时停火或闲置，保留现场，随时重启", "rank": 4},
+    "sealed": {"label": "封板", "desc": "阶段结束，成果封存收官", "rank": 5},
+}
+ROOM_PHASE_ORDER = ("kickoff", "sprint", "wrap", "maintain", "rest", "sealed")
+ROOM_PHASE_KEYS = tuple(ROOM_PHASES.keys())
 NOTIFY_MODES = ("all", "mention", "off")
 THEMES = ("light", "dark")
 STORAGE_INTERVALS = ("daily", "weekly", "monthly")
@@ -517,26 +571,37 @@ def slugify(text):
     return s
 
 
-def add_project(key, name=None, root=None, about=None):
+def add_project(key, name=None, root=None, about=None, phase=None):
     key = slugify(key)
+    ph = None
+    if phase is not None:
+        ph = str(phase).strip()
+        if ph not in ROOM_PHASES:
+            raise RuleError("bad_phase", "未知房间状态：%s" % phase,
+                            "可选：" + " / ".join(ROOM_PHASES[k]["label"] for k in ROOM_PHASE_ORDER))
     conn = connect()
     row = conn.execute("SELECT * FROM projects WHERE key=?", (key,)).fetchone()
     if row:
-        conn.execute("UPDATE projects SET name=COALESCE(?,name), root=COALESCE(?,root), about=COALESCE(?,about) WHERE key=?",
-                     (name, root, about, key))
+        changed_phase = bool(ph and row["phase"] != ph)
+        conn.execute("UPDATE projects SET name=COALESCE(?,name), root=COALESCE(?,root), about=COALESCE(?,about), "
+                     "phase=COALESCE(?,phase), phase_changed_at=CASE WHEN ? THEN ? ELSE phase_changed_at END WHERE key=?",
+                     (name, root, about, ph, 1 if changed_phase else 0, now_str(), key))
         conn.commit()
         conn.close()
         return get_project(key)
     conn.execute("DELETE FROM project_aliases WHERE alias=?", (key,))
-    conn.execute("INSERT INTO projects(key, name, root, about, created) VALUES(?,?,?,?,?)",
-                 (key, name or key, root, about, now_str()))
+    max_rank = conn.execute("SELECT COALESCE(MAX(sort_rank), 0) r FROM projects WHERE key != 'default'").fetchone()["r"]
+    ts = now_str()
+    conn.execute("INSERT INTO projects(key, name, root, about, created, phase, phase_changed_at, sort_rank) "
+                 "VALUES(?,?,?,?,?,?,?,?)",
+                 (key, name or key, root, about, ts, ph or DEFAULT_ROOM_PHASE, ts, int(max_rank) + 10))
     conn.commit()
     conn.close()
     return get_project(key)
 
 
-def update_project(key, name=None, new_key=None, root=None, about=None, watcher=None):
-    """改房间信息：名称 / key / 目录 / 简介 / watcher 开关。改 key 时一并搬迁该房间的消息、游标、成员。"""
+def update_project(key, name=None, new_key=None, root=None, about=None, watcher=None, phase=None):
+    """改房间信息：名称 / key / 目录 / 简介 / watcher 开关 / 阶段状态。改 key 时一并搬迁该房间的消息、游标、成员。"""
     conn = connect()
     try:
         row = conn.execute("SELECT * FROM projects WHERE key=?", (key,)).fetchone()
@@ -556,8 +621,18 @@ def update_project(key, name=None, new_key=None, root=None, about=None, watcher=
             if key != "default":
                 conn.execute("INSERT OR REPLACE INTO project_aliases(alias, project_id, created) VALUES(?,?,?)",
                              (key, pid, now_str()))
-        conn.execute("UPDATE projects SET key=?, name=COALESCE(?,name), root=COALESCE(?,root), about=COALESCE(?,about), watcher=COALESCE(?,watcher) WHERE id=?",
-                     (nk, name or None, root, about, None if watcher is None else int(bool(watcher)), pid))
+        ph = row["phase"] if row["phase"] in ROOM_PHASES else DEFAULT_ROOM_PHASE
+        pct = row["phase_changed_at"]
+        if phase is not None:
+            ph_new = str(phase).strip()
+            if ph_new not in ROOM_PHASES:
+                raise RuleError("bad_phase", "未知房间状态：%s" % phase,
+                                "可选：" + " / ".join(ROOM_PHASES[k]["label"] for k in ROOM_PHASE_ORDER))
+            if ph_new != ph:
+                ph, pct = ph_new, now_str()
+        conn.execute("UPDATE projects SET key=?, name=COALESCE(?,name), root=COALESCE(?,root), about=COALESCE(?,about), "
+                     "watcher=COALESCE(?,watcher), phase=?, phase_changed_at=? WHERE id=?",
+                     (nk, name or None, root, about, None if watcher is None else int(bool(watcher)), ph, pct, pid))
         conn.commit()
         return get_project(nk)
     finally:
@@ -575,9 +650,57 @@ def get_project(key):
 
 def list_projects():
     conn = connect()
-    rows = [dict(r) for r in conn.execute("SELECT * FROM projects ORDER BY id").fetchall()]
+    rows = [dict(r) for r in conn.execute(
+        "SELECT * FROM projects ORDER BY (archived_at IS NOT NULL), CASE WHEN key='default' THEN 0 ELSE 1 END, sort_rank, id"
+    ).fetchall()]
     conn.close()
     return rows
+
+
+def reorder_projects(keys):
+    """保存活跃房间的手动顺序（keys 为房间 key 列表；Archive 房间不参与，大厅固定最前）。"""
+    if not isinstance(keys, (list, tuple)):
+        raise RuleError("bad_order", "keys 必须是房间 key 列表")
+    conn = connect()
+    try:
+        active = [r["key"] for r in conn.execute(
+            "SELECT key FROM projects WHERE key != 'default' AND archived_at IS NULL ORDER BY sort_rank, id"
+        ).fetchall()]
+        valid = set(active)
+        ordered = []
+        for raw in keys:
+            k = str(raw or "").strip()
+            if not k:
+                continue
+            if k == "default" or k not in valid:
+                raise RuleError("no_project", "排序列表里有不存在的活跃房间：%s" % k)
+            if k not in ordered:
+                ordered.append(k)
+        if not ordered:
+            raise RuleError("bad_order", "排序列表不能为空")
+        ordered += [k for k in active if k not in ordered]
+        for i, k in enumerate(ordered, 1):
+            conn.execute("UPDATE projects SET sort_rank=? WHERE key=?", (i * 10, k))
+        conn.commit()
+        return {"ok": True, "order": ordered,
+                "items": [dict(r) for r in conn.execute(
+                    "SELECT * FROM projects ORDER BY (archived_at IS NOT NULL), CASE WHEN key='default' THEN 0 ELSE 1 END, sort_rank, id"
+                ).fetchall()]}
+    finally:
+        conn.close()
+
+
+def _room_phase_payload(row):
+    ph = _phase_or_default(row.get("phase"))
+    meta = ROOM_PHASES[ph]
+    return {
+        "phase": ph,
+        "phase_label": meta["label"],
+        "phase_desc": meta["desc"],
+        "phase_rank": meta["rank"],
+        "phase_changed_at": row.get("phase_changed_at"),
+        "sort_rank": row.get("sort_rank", 0),
+    }
 
 
 def _pid(conn, project):
@@ -2591,21 +2714,26 @@ def board():
 # ---------------------------------------------------------------- 大厅 · 总控
 
 def room_info(project="default"):
-    """一个房间的概况：基本信息 + 成员名单 + watcher 开关 + 任务统计。"""
+    """一个房间的概况：基本信息 + 成员名单 + watcher 开关 + 阶段状态 + 任务统计。"""
     p = get_project(project)
     d = tasks(p["key"])
-    return {"key": p["key"], "name": p["name"], "root": p.get("root"), "about": p.get("about"),
-            "watcher": bool(p.get("watcher")), "created": p.get("created"),
-            "archived": bool(p.get("archived_at")), "archived_at": p.get("archived_at"),
-            "archived_by": p.get("archived_by"),
-            "members": room_members(p["key"]), "stats": d["stats"], "task_count": len(d["tasks"])}
+    out = {"key": p["key"], "name": p["name"], "root": p.get("root"), "about": p.get("about"),
+           "watcher": bool(p.get("watcher")), "created": p.get("created"),
+           "archived": bool(p.get("archived_at")), "archived_at": p.get("archived_at"),
+           "archived_by": p.get("archived_by"),
+           "members": room_members(p["key"]), "stats": d["stats"], "task_count": len(d["tasks"])}
+    out.update(_room_phase_payload(p))
+    return out
 
 
 def hall():
-    """大厅（总控台）：所有房间一屏总览——成员数、任务状态、watcher、最后活动。"""
+    """大厅（总控台）：所有房间一屏总览——成员数、任务状态、watcher、阶段状态、最后活动。"""
     conn = connect()
     try:
-        projects = [dict(r) for r in conn.execute("SELECT * FROM projects ORDER BY id").fetchall()]
+        projects = [dict(r) for r in conn.execute(
+            "SELECT * FROM projects ORDER BY (archived_at IS NOT NULL), "
+            "CASE WHEN key='default' THEN 0 ELSE 1 END, sort_rank, id"
+        ).fetchall()]
         last = {r["project_id"]: dict(r) for r in conn.execute(
             "SELECT project_id, MAX(ts) t, COUNT(*) n FROM messages GROUP BY project_id").fetchall()}
         mcount = {r["project_id"]: r["n"] for r in conn.execute(
@@ -2616,14 +2744,16 @@ def hall():
     for p in projects:
         d = tasks(p["key"])
         l = last.get(p["id"], {})
-        rooms.append({
+        item = {
             "key": p["key"], "name": p["name"], "root": p.get("root"), "about": p.get("about"),
             "watcher": bool(p.get("watcher")), "created": p.get("created"),
             "archived": bool(p.get("archived_at")), "archived_at": p.get("archived_at"),
             "is_hall": p["key"] == "default",
             "members": mcount.get(p["id"], 0),
             "stats": d["stats"], "total": l.get("n", 0), "last_active": l.get("t"),
-        })
+        }
+        item.update(_room_phase_payload(p))
+        rooms.append(item)
     act = [r for r in rooms if not r["is_hall"] and not r.get("archived")]
     tot = {"rooms": len(act), "archived_rooms": len([r for r in rooms if r.get("archived")]),
            "members": sum(r["members"] for r in act),

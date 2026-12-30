@@ -635,8 +635,8 @@ def cmd_project(args):
         r = _http("GET", "/api/hall")
         _die_if_error(r)
         for p in r["rooms"]:
-            print("%-14s %-14s 成员 %-2d watcher %s%s  %s" % (
-                p["key"], p["name"], p["members"], "开" if p["watcher"] else "关",
+            print("%-14s %-14s [%s] 成员 %-2d watcher %s%s  %s" % (
+                p["key"], p["name"], p.get("phase_label") or "开张", p["members"], "开" if p["watcher"] else "关",
                 " [已归档]" if p.get("archived") else "", p.get("root") or ""))
         return
     if args.action == "archive":
@@ -684,17 +684,20 @@ def cmd_project(args):
         return
     if args.action == "edit":
         payload = {"key": args.key, "name": args.name, "new_key": getattr(args, "new_key", None),
-                   "root": args.root, "about": getattr(args, "about", None)}
+                   "root": args.root, "about": getattr(args, "about", None),
+                   "phase": getattr(args, "phase", None)}
         if getattr(args, "watcher", None) is not None:
             payload["watcher"] = args.watcher == "on"
         r = _http("POST", "/api/room/update", payload)
         _die_if_error(r)
-        print("房间已更新：%s（%s）watcher=%s" % (r["key"], r["name"], "开" if r.get("watcher") else "关"))
+        print("房间已更新：%s（%s）[%s] watcher=%s" % (
+            r["key"], r["name"], r.get("phase_label") or "开张", "开" if r.get("watcher") else "关"))
         return
     r = _http("POST", "/api/projects", {"key": args.key, "name": args.name, "root": args.root,
-                                        "about": getattr(args, "about", None)})
+                                        "about": getattr(args, "about", None),
+                                        "phase": getattr(args, "phase", None)})
     _die_if_error(r)
-    print("房间就绪：%s（%s）" % (r["key"], r["name"]))
+    print("房间就绪：%s（%s）[%s]" % (r["key"], r["name"], r.get("phase_label") or "开张"))
 
 
 def cmd_brief(args):
@@ -1407,6 +1410,8 @@ def build_parser():
     sp.add_argument("--root")
     sp.add_argument("--about")
     sp.add_argument("--watcher", choices=["on", "off"])
+    sp.add_argument("--phase", choices=list(core.ROOM_PHASE_ORDER),
+                    help="房间阶段：kickoff 开张 / sprint 冲刺 / wrap 收口 / maintain 值守 / rest 歇灯 / sealed 封板")
     sp.add_argument("--yes", action="store_true", help="delete：确认永久删除（不可逆）")
     sp.add_argument("--out", help="export：写入的本地 .md 文件路径")
 

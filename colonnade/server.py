@@ -401,14 +401,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(core.mark_seen(b.get("agent") or core.RESERVED_HUMAN,
                                                  b.get("project") or "default", b.get("upto")))
             if u.path == "/api/projects":
-                return self._json(core.add_project(b.get("key") or "", b.get("name"), b.get("root")))
+                return self._json(core.add_project(b.get("key") or "", b.get("name"), b.get("root"),
+                                                   about=b.get("about"), phase=b.get("phase")))
             if u.path == "/api/join":
                 return self._json(core.join(b.get("name") or "", b.get("kind") or "agent", b.get("label"),
                                             project=b.get("project"), role=b.get("role")))
             if u.path == "/api/room/update":
                 return self._json(core.update_project(
                     b.get("key") or "", name=b.get("name"), new_key=b.get("new_key"), root=b.get("root"),
-                    about=b.get("about"), watcher=b.get("watcher")))
+                    about=b.get("about"), watcher=b.get("watcher"), phase=b.get("phase")))
+            if u.path == "/api/room/order":
+                return self._json(core.reorder_projects(b.get("keys")))
             if u.path == "/api/room/archive":
                 return self._json(core.archive_project(
                     b.get("key") or "", actor=b.get("actor") or core.RESERVED_HUMAN))
