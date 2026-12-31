@@ -1902,7 +1902,7 @@ function taskHtml(t){
   let actions = '';
   if (t.status === 'waiting') {
     actions = `<button class="btn tiny done" data-act="done" data-t="${esc(t.thread)}">✓ 确认结项</button>
-      <button class="btn tiny" data-act="toggle" data-t="${esc(t.thread)}">${open ? '收起' : '展开决策'}</button>`;
+      <button class="btn tiny right" data-act="toggle" data-t="${esc(t.thread)}">${open ? '收起' : '展开决策'}</button>`;
   } else if (t.status === 'review') {
     actions = `<button class="btn tiny done" data-act="done" data-t="${esc(t.thread)}">✓ 验收结项</button>
       <button class="btn tiny right" data-act="toggle" data-t="${esc(t.thread)}">${open ? '收起' : '查看验收记录'}</button>`;

@@ -30,7 +30,7 @@
 | 数据与隐私 | 只在本机运行（默认 `http://127.0.0.1:8787`），数据保存在 `~/.colonnade/`，不注册账号、不上传云端 |
 | 开源协议 | MIT |
 | 官网 / 仓库 | <https://colonnade.stellmera.com/> / <https://github.com/Stellmera/colonnade> |
-| 当前版本 | 2.3.3（2026-12-30） |
+| 当前版本 | 2.3.4（2026-12-30） |
 
 ### English overview
 
